@@ -9,7 +9,7 @@
 :root{--bg:#f4f5f7;--card:#fff;--ink:#1d2330;--mut:#667085;--line:#e3e6eb;--pri:#0f5c4c;--pri2:#e6f2ef;--err:#b42318;--errbg:#fdecea;--warn:#b54708;--warnbg:#fef4e6;--ok:#067647;--okbg:#e7f6ee;--r:10px}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
-button,input,select,textarea{font:inherit;color:inherit}
+button,input,select,textarea{font:inherit;color:inherit;touch-action:manipulation}
 button{cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 12px;white-space:nowrap}
 button:hover{border-color:#c5cad3;background:#fafbfc}
 button.primary{background:var(--pri);border-color:var(--pri);color:#fff}
@@ -21,6 +21,7 @@ button:disabled{opacity:.5;cursor:default}
 .top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:18px;padding:10px 20px;background:#fff;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .brand b{font-size:16px;display:block}.brand span{color:var(--mut);font-size:12px}
 .tabs{display:flex;gap:4px;flex:1}
+.tabs::-webkit-scrollbar{display:none}
 .tabs button{border:0;background:none;padding:8px 12px;border-radius:8px;color:var(--mut);font-weight:500}
 .tabs button.on{background:var(--pri2);color:var(--pri)}
 .tabs .n{font-size:11px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:0 6px;margin-left:4px}
@@ -38,8 +39,10 @@ table.list tr:hover td{background:#fbfcfd}
 td.act{text-align:right;white-space:nowrap}
 .ar{direction:rtl;font-family:"Segoe UI",Tahoma,Arial,"Noto Naskh Arabic",sans-serif}
 .sub{color:var(--mut);font-size:12px}
-.badge{display:inline-block;font-size:12px;border-radius:20px;padding:2px 9px;font-weight:500;cursor:default}
+.badge{display:inline-block;font-size:12px;border-radius:20px;padding:2px 9px;font-weight:500;cursor:default;border:0}
+button.badge{cursor:pointer}
 .b-ok{background:var(--okbg);color:var(--ok)}.b-err{background:var(--errbg);color:var(--err)}.b-warn{background:var(--warnbg);color:var(--warn)}
+.mob-only{display:none}
 .empty{text-align:center;padding:50px 20px;color:var(--mut);background:#fff;border:1px dashed var(--line);border-radius:var(--r)}
 .empty b{display:block;color:var(--ink);font-size:16px;margin-bottom:6px}
 /* forms */
@@ -96,7 +99,48 @@ legend{font-weight:600;padding:0 6px}
 .help h3{margin-top:22px}.help li{margin:4px 0}
 .warnbox{background:var(--warnbg);color:#7a3306;border-radius:8px;padding:10px 12px;font-size:13px}
 #render{position:fixed;left:-30000px;top:0;width:794px;pointer-events:none}
-@media (max-width:760px){.grid,.grid3,.pairfr{grid-template-columns:1fr}.search{min-width:0;flex:1}}
+@media (max-width:760px){
+  .top{padding:10px 12px;gap:8px 10px}
+  .brand{flex:1;min-width:0}
+  .brand span{font-size:11px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #btnExportAll{font-size:13px;padding:7px 10px}
+  .tabs{order:3;flex:0 0 100%;width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;border-top:1px solid var(--line);padding-top:6px;gap:2px}
+  .tabs button{flex:0 0 auto;padding:7px 10px}
+  main{padding:12px 12px 76px}
+  .card{padding:12px 14px}
+  button{min-height:38px}
+  button.sm{min-height:34px;padding:5px 10px}
+  input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px}
+  .grid,.grid3,.pairfr{grid-template-columns:1fr}
+  .bar>.search{flex:1 1 100%;min-width:0;width:100%}
+  .bar>.grow{display:none}
+  .bar>button.primary{flex:1 1 auto}
+  .picker{flex-wrap:wrap}
+  .picker>input{min-width:140px}
+  .picker>input.pc{width:100px}
+  label.chk{flex-wrap:wrap}
+  label.chk input:not([type=checkbox]),label.chk select{width:100%;margin-left:0!important;margin-top:4px}
+  .chk input[type=checkbox],input.sel,#selAll,#selAllMob{width:18px;height:18px;flex:none}
+  .mob-only{display:flex}
+  table.list,table.list tbody{display:block;background:transparent;border:0;overflow:visible}
+  table.list thead{display:none}
+  table.list tr{display:block;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;margin-bottom:10px;position:relative}
+  table.list tr:hover td{background:transparent}
+  table.list td{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid #f0f2f5;text-align:right}
+  table.list td[data-lbl]:before{content:attr(data-lbl);font-size:11px;color:var(--mut);font-weight:600;text-transform:uppercase;text-align:left;flex:0 0 auto}
+  table.list td.selc{position:absolute;top:12px;right:12px;border:0;padding:0;width:auto}
+  table.list td.mainc{display:block;text-align:left;padding:0 30px 8px 0;font-size:15px;border-bottom:1px solid var(--line);margin-bottom:4px}
+  table.list td.act{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;border-bottom:0;padding:8px 0 0;white-space:normal}
+  .mb{padding:0;align-items:stretch}
+  .modal,.modal.narrow,.modal.wide{width:100%;min-height:100vh;min-height:100dvh;max-height:100vh;max-height:100dvh;border-radius:0}
+  .mh{padding:12px 14px;flex-wrap:wrap}
+  .mh h2{font-size:16px;min-width:0;overflow-wrap:anywhere}
+  .mbody{padding:12px 14px}
+  .mf{padding:10px 14px;border-radius:0;flex-wrap:wrap;gap:8px}
+  .mf .grow{flex:1 1 100%;order:-1}
+  .preview{padding:8px;gap:10px}
+  #toast{bottom:14px;width:calc(100% - 24px)}
+}
 @media print{body>*:not(#printzone){display:none!important}#printzone{display:block!important}}
 #printzone{display:none}
 </style>
@@ -616,9 +660,18 @@ function render(){
   bindView();
 }
 function statusBadge(r){
-  if(r.e.length)return `<span class="badge b-err" title="${esc(r.e.concat(r.w).join("\n"))}">${r.e.length} erreur${r.e.length>1?"s":""}</span>`;
-  if(r.w.length)return `<span class="badge b-warn" title="${esc(r.w.join("\n"))}">${r.w.length} à vérifier</span>`;
-  return `<span class="badge b-ok">Complet</span>`;
+  if(r.e.length)return `<button type="button" class="badge b-err" data-a="issues" title="${esc(r.e.concat(r.w).join("\n"))}">${r.e.length} erreur${r.e.length>1?"s":""}</button>`;
+  if(r.w.length)return `<button type="button" class="badge b-warn" data-a="issues" title="${esc(r.w.join("\n"))}">${r.w.length} à vérifier</button>`;
+  return `<button type="button" class="badge b-ok" data-a="issues">Complet</button>`;
+}
+function showIssues(id){
+  const d=DB.dossiers[id];if(!d)return;
+  const r=checkDossier(d);
+  const mb=openModal(`<div class="mh"><h2>Contrôle — ${esc(d.raison||d.raisonAr||"Dossier")}</h2><button class="x">×</button></div>
+  <div class="mbody"><ul class="issues">${(r.e.map(x=>`<li class="e">${esc(x)}</li>`).join("")+r.w.map(x=>`<li class="w">${esc(x)}</li>`).join(""))||`<li style="color:var(--ok)">✓ Dossier complet</li>`}</ul></div>
+  <div class="mf"><button data-close>Fermer</button><button class="primary" id="issEdit">Modifier le dossier</button></div>`,"narrow");
+  mb.dataset.soft="1";
+  $("#issEdit",mb).onclick=()=>{mb.remove();editDossier(id)};
 }
 function viewDossiers(){
   const all=Object.values(DB.dossiers).sort((a,b)=>(a.raison||a.raisonAr).localeCompare(b.raison||b.raisonAr));
@@ -632,17 +685,20 @@ function viewDossiers(){
   if(SEL.size)h+=`<div class="card" style="padding:10px 14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>${SEL.size} sélectionné(s)</b><span class="grow" style="flex:1"></span>
     <button class="sm" id="bulkEdit">Modifier en lot…</button><button class="sm primary" id="bulkExp">⇩ Exporter la sélection</button><button class="sm danger" id="bulkDel">Supprimer</button><button class="sm" id="bulkNone">Désélectionner</button></div>`;
   if(!all.length)return h+`<div class="empty"><b>Aucun dossier pour l'instant</b>Commencez par saisir les personnes (gérants, associés) une seule fois dans l'onglet « Personnes », puis créez un dossier par société.<br><br><button class="primary" id="addD2">+ Nouveau dossier</button> <button id="demo">Charger un exemple</button></div>`;
-  h+=`<table class="list"><thead><tr><th style="width:30px"><input type="checkbox" id="selAll" ${list.length&&list.every(d=>SEL.has(d.id))?"checked":""}></th><th>Société</th><th>RC</th><th>Déclarant</th><th>Bénéficiaires</th><th>Date décl.</th><th>État</th><th></th></tr></thead><tbody>`;
+  const allChecked=list.length&&list.every(d=>SEL.has(d.id));
+  if(list.length)h+=`<label class="chk mob-only" style="margin:0 0 8px;padding:8px 12px;background:#fff;border:1px solid var(--line);border-radius:var(--r);align-items:center"><input type="checkbox" id="selAllMob" ${allChecked?"checked":""}> Tout sélectionner (${list.length})</label>`;
+  h+=`<table class="list"><thead><tr><th style="width:30px"><input type="checkbox" id="selAll" ${allChecked?"checked":""}></th><th>Société</th><th>RC</th><th>Déclarant</th><th>Bénéficiaires</th><th>Date décl.</th><th>État</th><th></th></tr></thead><tbody>`;
   for(const d of list){
     const r=checkDossier(d);
-    h+=`<tr data-id="${d.id}"><td><input type="checkbox" class="sel" ${SEL.has(d.id)?"checked":""}></td>
-    <td><b>${esc(d.raison||"—")}</b>${d.raisonAr?`<div class="sub ar">${esc(d.raisonAr)}</div>`:""}<div class="sub">${esc(d.wilaya||"")}</div></td>
-    <td>${esc(d.rc)}</td><td>${esc(pName(P(d.declarantId))||"—")}<div class="sub">${esc(d.qualite||"")}</div></td>
-    <td>${d.be.map(b=>esc(pName(P(b.personId))||"?")+(b.cap&&b.capPct?` <span class="sub">${esc(pct(b.capPct))}</span>`:"")).join("<br>")||"—"}</td>
-    <td>${fmtD(d.dateDeclaration)}</td><td>${statusBadge(r)}</td>
+    const bes=d.be.map(b=>esc(pName(P(b.personId))||"?")+(b.cap&&b.capPct?` <span class="sub">${esc(pct(b.capPct))}</span>`:"")).join("<br>")||"—";
+    h+=`<tr data-id="${d.id}"><td class="selc"><input type="checkbox" class="sel" ${SEL.has(d.id)?"checked":""}></td>
+    <td class="mainc"><b>${esc(d.raison||"—")}</b>${d.raisonAr?`<div class="sub ar">${esc(d.raisonAr)}</div>`:""}<div class="sub">${esc(d.wilaya||"")}</div></td>
+    <td data-lbl="RC"><span>${esc(d.rc)||"—"}</span></td><td data-lbl="Déclarant"><span>${esc(pName(P(d.declarantId))||"—")}${d.qualite?`<div class="sub">${esc(d.qualite)}</div>`:""}</span></td>
+    <td data-lbl="Bénéficiaires"><span>${bes}</span></td>
+    <td data-lbl="Date décl."><span>${fmtD(d.dateDeclaration)||"—"}</span></td><td data-lbl="État">${statusBadge(r)}</td>
     <td class="act"><button class="sm" data-a="edit">Modifier</button> <button class="sm" data-a="prev">Aperçu</button> <button class="sm" data-a="exp">⇩</button> <button class="sm" data-a="dup" title="Dupliquer">⧉</button> <button class="sm danger" data-a="del" title="Supprimer">✕</button></td></tr>`;
   }
-  return h+`</tbody></table><p class="hint">${list.length} dossier(s). Survolez l'état pour voir le détail des points à vérifier.</p>`;
+  return h+`</tbody></table><p class="hint">${list.length} dossier(s). Survolez ou touchez l'état pour voir le détail des points à vérifier.</p>`;
 }
 function viewPersons(){
   const all=Object.values(DB.persons).sort((a,b)=>pName(a).localeCompare(pName(b)));
@@ -654,9 +710,11 @@ function viewPersons(){
   const t=today();
   for(const p of list){
     const exp=isAlg(p)?p.cniExp:(p.passExp||p.cniExp),n=usage(p.id);
-    h+=`<tr data-id="${p.id}"><td><b>${esc(pName(p))}</b><div class="sub">${fmtD(p.dateNaiss)}</div></td><td class="ar">${esc([p.prenomAr,p.nomAr].filter(Boolean).join(" "))}</td>
-    <td>${esc(p.nin||"")}<div class="sub">${esc(p.cniNum?"CNI "+p.cniNum:p.passNum?"Pass. "+p.passNum:"")}</div></td><td>${esc(p.nationalite)}</td>
-    <td>${exp?(exp<t?`<span class="badge b-err">${fmtD(exp)}</span>`:fmtD(exp)):"—"}</td><td>${n}</td>
+    const arName=[p.prenomAr,p.nomAr].filter(Boolean).join(" ");
+    const piece=p.cniNum?"CNI "+p.cniNum:p.passNum?"Pass. "+p.passNum:"";
+    h+=`<tr data-id="${p.id}"><td class="mainc"><b>${esc(pName(p))}</b><div class="sub">${fmtD(p.dateNaiss)}</div></td><td data-lbl="الاسم"><span class="ar">${esc(arName)||"—"}</span></td>
+    <td data-lbl="NIN / pièce"><span>${esc(p.nin||"—")}${piece?`<div class="sub">${esc(piece)}</div>`:""}</span></td><td data-lbl="Nationalité"><span>${esc(p.nationalite)||"—"}</span></td>
+    <td data-lbl="Expiration">${exp?(exp<t?`<span class="badge b-err">${fmtD(exp)}</span>`:fmtD(exp)):"—"}</td><td data-lbl="Dossiers">${n}</td>
     <td class="act"><button class="sm" data-a="pedit">Modifier</button> <button class="sm danger" data-a="pdel" ${n?"disabled title='Utilisée dans des dossiers'":""}>✕</button></td></tr>`;
   }
   return h+"</tbody></table>";
@@ -719,7 +777,7 @@ function bindView(){
   const demo=$("#demo",m);if(demo)demo.onclick=loadDemo;
   const addP=$("#addP",m);if(addP)addP.onclick=()=>editPerson(null,()=>render());
   const bkNow=$("#bkNow",m);if(bkNow)bkNow.onclick=backup;
-  const selAll=$("#selAll",m);if(selAll)selAll.onchange=()=>{$$("tr[data-id]",m).forEach(tr=>selAll.checked?SEL.add(tr.dataset.id):SEL.delete(tr.dataset.id));render()};
+  ["selAll","selAllMob"].forEach(id=>{const sa=$("#"+id,m);if(sa)sa.onchange=()=>{$$("tr[data-id]",m).forEach(tr=>sa.checked?SEL.add(tr.dataset.id):SEL.delete(tr.dataset.id));render()}});
   $$(".sel",m).forEach(c=>c.onchange=()=>{const id=c.closest("tr").dataset.id;c.checked?SEL.add(id):SEL.delete(id);render()});
   const be=$("#bulkExp",m);if(be)be.onclick=()=>openExport([...SEL]);
   const bn=$("#bulkNone",m);if(bn)bn.onclick=()=>{SEL.clear();render()};
@@ -729,6 +787,7 @@ function bindView(){
     const b=e.target.closest("button[data-a]");if(!b)return;
     const id=b.closest("tr").dataset.id,a=b.dataset.a;
     if(a==="edit")editDossier(id);
+    else if(a==="issues")showIssues(id);
     else if(a==="prev")preview(id);
     else if(a==="exp")openExport([id]);
     else if(a==="dup"){const d=clone(DB.dossiers[id]);d.id=uid();d.raison=(d.raison||"")+" (copie)";d.rc="";d.updated=Date.now();DB.dossiers[d.id]=d;save();render();editDossier(d.id)}
@@ -967,12 +1026,15 @@ function preview(id,lang="fr"){
   const pv=$("#pv",mb);
   function draw(){
     const pages=formsFor(d,lang);
-    const w=Math.min(794,pv.clientWidth-32),sc=w/794;
+    const pad=pv.clientWidth<600?16:32;
+    const w=Math.max(220,Math.min(794,pv.clientWidth-pad)),sc=w/794;
     pv.innerHTML=pages.map(b=>`<div class="sheet" style="width:${794*sc}px;height:${1123*sc}px;overflow:hidden"><div style="transform:scale(${sc});transform-origin:0 0;width:794px">${pageHTML(b,lang)}</div></div>`).join("");
     $$(".pg",pv).forEach(fitPageScaled);
     $("#pvInfo",mb).textContent=`${pages.length} page(s) · ${d.be.length||0} bénéficiaire(s)`;
     $$(".seg button",mb).forEach(b=>b.classList.toggle("on",b.dataset.l===lang));
   }
+  const onRes=()=>{if(!mb.isConnected){window.removeEventListener("resize",onRes);return}draw()};
+  window.addEventListener("resize",onRes);
   $$(".seg button",mb).forEach(b=>b.onclick=()=>{lang=b.dataset.l;draw()});
   $("#pvW",mb).onclick=()=>{const name=applyPattern(DB.settings.filePattern,d,{langue:lang.toUpperCase(),be:""})+".docx";download(makeDocx(formsFor(d,lang),lang,T[lang].title),name)};
   $("#pvP",mb).onclick=async()=>{

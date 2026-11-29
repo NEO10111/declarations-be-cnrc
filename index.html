@@ -10,14 +10,16 @@
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
 button,input,select,textarea{font:inherit;color:inherit;touch-action:manipulation}
-button{cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 12px;white-space:nowrap}
+button{cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 12px;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 button:hover{border-color:#c5cad3;background:#fafbfc}
 button.primary{background:var(--pri);border-color:var(--pri);color:#fff}
 button.primary:hover{background:#0c4d40}
 button.danger{color:var(--err)}
-button.sm{padding:4px 9px;font-size:13px}
-button.link{border:0;background:none;color:var(--pri);padding:2px 4px;text-decoration:underline}
+button.sm{padding:4px 9px;font-size:13px;gap:4px}
+button.link{display:inline;border:0;background:none;color:var(--pri);padding:2px 4px;text-decoration:underline}
 button:disabled{opacity:.5;cursor:default}
+.ic{width:15px;height:15px;display:inline-block;vertical-align:middle;flex:none}
+button.sm .ic{width:14px;height:14px}
 .top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:18px;padding:10px 20px;background:#fff;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .brand b{font-size:16px;display:block}.brand span{color:var(--mut);font-size:12px}
 .tabs{display:flex;gap:4px;flex:1}
@@ -73,6 +75,7 @@ legend{font-weight:600;padding:0 6px}
 .issues li:before{content:"";position:absolute;left:4px;top:10px;width:7px;height:7px;border-radius:50%}
 .issues li.e{color:var(--err)}.issues li.e:before{background:var(--err)}
 .issues li.w{color:var(--warn)}.issues li.w:before{background:var(--warn)}
+.issues li.ok{color:var(--ok);padding-left:0;display:flex;align-items:center;gap:6px}.issues li.ok:before{display:none}
 .hint{font-size:12px;color:var(--mut);margin:4px 0 0}
 .hint.tip{background:var(--pri2);color:#0b4a3d;padding:8px 10px;border-radius:8px}
 /* modal */
@@ -85,9 +88,9 @@ legend{font-weight:600;padding:0 6px}
 .mbody{padding:16px 18px;overflow:auto;flex:1}
 .mf{display:flex;gap:8px;justify-content:flex-end;align-items:center;padding:12px 18px;border-top:1px solid var(--line);background:#fafbfc;border-radius:0 0 14px 14px}
 .mf .grow{flex:1}
-.x{border:0;background:none;font-size:22px;line-height:1;padding:2px 8px;color:var(--mut)}
+.x{border:0;background:none;padding:6px;color:var(--mut);border-radius:8px}
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:90;display:flex;flex-direction:column;gap:6px;align-items:center}
-#toast div{background:#1d2330;color:#fff;padding:9px 16px;border-radius:9px;box-shadow:0 6px 20px rgba(0,0,0,.2);max-width:90vw}
+#toast div{background:#1d2330;color:#fff;padding:9px 16px;border-radius:9px;box-shadow:0 6px 20px rgba(0,0,0,.2);max-width:90vw;display:flex;align-items:center;gap:8px}
 .prog{height:8px;background:#eef0f3;border-radius:6px;overflow:hidden}
 .prog i{display:block;height:100%;background:var(--pri);width:0;transition:width .15s}
 .preview{background:#e9ebef;padding:16px;border-radius:10px;display:flex;flex-direction:column;align-items:center;gap:14px}
@@ -154,7 +157,7 @@ legend{font-weight:600;padding:0 6px}
     <button data-tab="parametres">Paramètres</button>
     <button data-tab="aide">Aide</button>
   </nav>
-  <button id="btnExportAll" class="primary">⇩ Exporter tous les dossiers</button>
+  <button id="btnExportAll" class="primary"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Exporter tous les dossiers</button>
 </header>
 <main id="main"></main>
 <div id="modals"></div>
@@ -246,7 +249,7 @@ function load(){
 let saveTimer=null,storageOK=true;
 function save(now){
   clearTimeout(saveTimer);
-  const w=()=>{try{localStorage.setItem(LS_KEY,JSON.stringify(DB));storageOK=true}catch(e){storageOK=false;toast("⚠ Enregistrement impossible : stockage du navigateur plein ou désactivé. Faites une sauvegarde JSON.",6000)}};
+  const w=()=>{try{localStorage.setItem(LS_KEY,JSON.stringify(DB));storageOK=true}catch(e){storageOK=false;toast("Enregistrement impossible : stockage du navigateur plein ou désactivé. Faites une sauvegarde JSON.",6000,"warn")}};
   if(now)w();else saveTimer=setTimeout(w,200);
 }
 window.addEventListener("beforeunload",()=>{if(saveTimer){clearTimeout(saveTimer);try{localStorage.setItem(LS_KEY,JSON.stringify(DB))}catch(e){}}});
@@ -260,7 +263,22 @@ const norm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLo
 const hasAr=s=>/[\u0600-\u06ff]/.test(s||"");
 const fmtD=iso=>{if(!iso)return"";const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);return m?`${m[3]}/${m[2]}/${m[1]}`:iso};
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
-function toast(msg,ms=2600){const t=document.createElement("div");t.textContent=msg;$("#toast").appendChild(t);setTimeout(()=>t.remove(),ms)}
+const ICONS={
+  download:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
+  upload:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>',
+  edit:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+  copy:'<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+  trash:'<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>',
+  close:'<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
+  up:'<polyline points="18 15 12 9 6 15"/>',
+  eye:'<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>',
+  printer:'<polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
+  plus:'<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>',
+  check:'<polyline points="20 6 9 17 4 12"/>',
+  warn:'<path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>'
+};
+const ico=(n,cls="")=>`<svg class="ic${cls?" "+cls:""}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]||""}</svg>`;
+function toast(msg,ms=2600,ic){const t=document.createElement("div");t.innerHTML=(ic?ico(ic):"")+`<span>${esc(msg)}</span>`;$("#toast").appendChild(t);setTimeout(()=>t.remove(),ms)}
 function getPath(o,p){return p.split(".").reduce((a,k)=>a==null?undefined:a[k],o)}
 function setPath(o,p,v){const ks=p.split(".");let a=o;for(let i=0;i<ks.length-1;i++){if(a[ks[i]]==null)a[ks[i]]=/^\d+$/.test(ks[i+1])?[]:{};a=a[ks[i]]}a[ks[ks.length-1]]=v}
 
@@ -667,9 +685,9 @@ function statusBadge(r){
 function showIssues(id){
   const d=DB.dossiers[id];if(!d)return;
   const r=checkDossier(d);
-  const mb=openModal(`<div class="mh"><h2>Contrôle — ${esc(d.raison||d.raisonAr||"Dossier")}</h2><button class="x">×</button></div>
-  <div class="mbody"><ul class="issues">${(r.e.map(x=>`<li class="e">${esc(x)}</li>`).join("")+r.w.map(x=>`<li class="w">${esc(x)}</li>`).join(""))||`<li style="color:var(--ok)">✓ Dossier complet</li>`}</ul></div>
-  <div class="mf"><button data-close>Fermer</button><button class="primary" id="issEdit">Modifier le dossier</button></div>`,"narrow");
+  const mb=openModal(`<div class="mh"><h2>Contrôle — ${esc(d.raison||d.raisonAr||"Dossier")}</h2><button class="x" aria-label="Fermer">${ico("close")}</button></div>
+  <div class="mbody"><ul class="issues">${(r.e.map(x=>`<li class="e">${esc(x)}</li>`).join("")+r.w.map(x=>`<li class="w">${esc(x)}</li>`).join(""))||`<li class="ok">${ico("check")} Dossier complet</li>`}</ul></div>
+  <div class="mf"><button data-close>Fermer</button><button class="primary" id="issEdit">${ico("edit")} Modifier le dossier</button></div>`,"narrow");
   mb.dataset.soft="1";
   $("#issEdit",mb).onclick=()=>{mb.remove();editDossier(id)};
 }
@@ -680,11 +698,11 @@ function viewDossiers(){
   [...SEL].forEach(id=>{if(!DB.dossiers[id])SEL.delete(id)});
   const bk=DB.settings.lastBackup,old=!bk||(Date.now()-bk)>7*864e5;
   let h=`<div class="bar"><input class="search" id="q" placeholder="Rechercher : société, RC, personne…" value="${esc(QUERY)}"><span class="grow"></span>
-  <button class="primary" id="addD">+ Nouveau dossier</button></div>`;
+  <button class="primary" id="addD">${ico("plus")} Nouveau dossier</button></div>`;
   if(all.length&&old)h+=`<div class="warnbox" style="margin-bottom:12px">Les données ne sont conservées que dans ce navigateur. ${bk?"Dernière sauvegarde : "+new Date(bk).toLocaleDateString("fr-FR")+".":"Aucune sauvegarde pour l'instant."} <button class="link" id="bkNow">Sauvegarder maintenant</button></div>`;
   if(SEL.size)h+=`<div class="card" style="padding:10px 14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>${SEL.size} sélectionné(s)</b><span class="grow" style="flex:1"></span>
-    <button class="sm" id="bulkEdit">Modifier en lot…</button><button class="sm primary" id="bulkExp">⇩ Exporter la sélection</button><button class="sm danger" id="bulkDel">Supprimer</button><button class="sm" id="bulkNone">Désélectionner</button></div>`;
-  if(!all.length)return h+`<div class="empty"><b>Aucun dossier pour l'instant</b>Commencez par saisir les personnes (gérants, associés) une seule fois dans l'onglet « Personnes », puis créez un dossier par société.<br><br><button class="primary" id="addD2">+ Nouveau dossier</button> <button id="demo">Charger un exemple</button></div>`;
+    <button class="sm" id="bulkEdit">${ico("edit")} Modifier en lot…</button><button class="sm primary" id="bulkExp">${ico("download")} Exporter la sélection</button><button class="sm danger" id="bulkDel">${ico("trash")} Supprimer</button><button class="sm" id="bulkNone">Désélectionner</button></div>`;
+  if(!all.length)return h+`<div class="empty"><b>Aucun dossier pour l'instant</b>Commencez par saisir les personnes (gérants, associés) une seule fois dans l'onglet « Personnes », puis créez un dossier par société.<br><br><button class="primary" id="addD2">${ico("plus")} Nouveau dossier</button> <button id="demo">Charger un exemple</button></div>`;
   const allChecked=list.length&&list.every(d=>SEL.has(d.id));
   if(list.length)h+=`<label class="chk mob-only" style="margin:0 0 8px;padding:8px 12px;background:#fff;border:1px solid var(--line);border-radius:var(--r);align-items:center"><input type="checkbox" id="selAllMob" ${allChecked?"checked":""}> Tout sélectionner (${list.length})</label>`;
   h+=`<table class="list"><thead><tr><th style="width:30px"><input type="checkbox" id="selAll" ${allChecked?"checked":""}></th><th>Société</th><th>RC</th><th>Déclarant</th><th>Bénéficiaires</th><th>Date décl.</th><th>État</th><th></th></tr></thead><tbody>`;
@@ -696,14 +714,14 @@ function viewDossiers(){
     <td data-lbl="RC"><span>${esc(d.rc)||"—"}</span></td><td data-lbl="Déclarant"><span>${esc(pName(P(d.declarantId))||"—")}${d.qualite?`<div class="sub">${esc(d.qualite)}</div>`:""}</span></td>
     <td data-lbl="Bénéficiaires"><span>${bes}</span></td>
     <td data-lbl="Date décl."><span>${fmtD(d.dateDeclaration)||"—"}</span></td><td data-lbl="État">${statusBadge(r)}</td>
-    <td class="act"><button class="sm" data-a="edit">Modifier</button> <button class="sm" data-a="prev">Aperçu</button> <button class="sm" data-a="exp">⇩</button> <button class="sm" data-a="dup" title="Dupliquer">⧉</button> <button class="sm danger" data-a="del" title="Supprimer">✕</button></td></tr>`;
+    <td class="act"><button class="sm" data-a="edit">${ico("edit")} Modifier</button> <button class="sm" data-a="prev">${ico("eye")} Aperçu</button> <button class="sm" data-a="exp" title="Exporter" aria-label="Exporter">${ico("download")}</button> <button class="sm" data-a="dup" title="Dupliquer" aria-label="Dupliquer">${ico("copy")}</button> <button class="sm danger" data-a="del" title="Supprimer" aria-label="Supprimer">${ico("trash")}</button></td></tr>`;
   }
   return h+`</tbody></table><p class="hint">${list.length} dossier(s). Survolez ou touchez l'état pour voir le détail des points à vérifier.</p>`;
 }
 function viewPersons(){
   const all=Object.values(DB.persons).sort((a,b)=>pName(a).localeCompare(pName(b)));
   const q=norm(PQUERY),list=q?all.filter(p=>norm([p.nom,p.prenom,p.nomAr,p.prenomAr,p.nin,p.cniNum,p.passNum].join(" ")).includes(q)):all;
-  let h=`<div class="bar"><input class="search" id="pq" placeholder="Rechercher : nom, NIN, n° de pièce…" value="${esc(PQUERY)}"><span class="grow"></span><button class="primary" id="addP">+ Nouvelle personne</button></div>
+  let h=`<div class="bar"><input class="search" id="pq" placeholder="Rechercher : nom, NIN, n° de pièce…" value="${esc(PQUERY)}"><span class="grow"></span><button class="primary" id="addP">${ico("plus")} Nouvelle personne</button></div>
   <p class="hint tip" style="margin:0 0 12px">Chaque personne (gérant, associé, actionnaire) est saisie <b>une seule fois</b> puis choisie dans les dossiers comme déclarant ou bénéficiaire. Une correction ici (nouvelle CNI, nouvelle adresse) est reprise automatiquement dans tous ses dossiers.</p>`;
   if(!all.length)return h+`<div class="empty"><b>Aucune personne enregistrée</b>Ajoutez les gérants et associés de vos clients.</div>`;
   h+=`<table class="list"><thead><tr><th>Nom</th><th>الاسم</th><th>NIN / pièce</th><th>Nationalité</th><th>Expiration pièce</th><th>Dossiers</th><th></th></tr></thead><tbody>`;
@@ -715,7 +733,7 @@ function viewPersons(){
     h+=`<tr data-id="${p.id}"><td class="mainc"><b>${esc(pName(p))}</b><div class="sub">${fmtD(p.dateNaiss)}</div></td><td data-lbl="الاسم"><span class="ar">${esc(arName)||"—"}</span></td>
     <td data-lbl="NIN / pièce"><span>${esc(p.nin||"—")}${piece?`<div class="sub">${esc(piece)}</div>`:""}</span></td><td data-lbl="Nationalité"><span>${esc(p.nationalite)||"—"}</span></td>
     <td data-lbl="Expiration">${exp?(exp<t?`<span class="badge b-err">${fmtD(exp)}</span>`:fmtD(exp)):"—"}</td><td data-lbl="Dossiers">${n}</td>
-    <td class="act"><button class="sm" data-a="pedit">Modifier</button> <button class="sm danger" data-a="pdel" ${n?"disabled title='Utilisée dans des dossiers'":""}>✕</button></td></tr>`;
+    <td class="act"><button class="sm" data-a="pedit">${ico("edit")} Modifier</button> <button class="sm danger" data-a="pdel" aria-label="Supprimer" ${n?"disabled title='Utilisée dans des dossiers'":"title='Supprimer'"}>${ico("trash")}</button></td></tr>`;
   }
   return h+"</tbody></table>";
 }
@@ -742,8 +760,8 @@ function viewSettings(){
   <button class="sm" id="resetHdr" style="margin-top:8px">Rétablir l'en-tête du modèle</button></div>
   <div class="card"><h3>Sauvegarde et transfert</h3>
   <p class="hint" style="margin-top:0">Stockage local utilisé : ${(size/1024).toFixed(1)} Ko. Les données restent dans ce navigateur (aucun envoi sur Internet). Sauvegardez régulièrement le fichier .json, il permet aussi de passer les données sur un autre poste.</p>
-  <div class="bar"><button class="primary" id="bk">⇩ Sauvegarder (.json)</button><button id="rs">⇧ Restaurer / fusionner…</button><input type="file" id="rsf" accept=".json,application/json" hidden>
-  <span class="grow"></span><button class="danger" id="wipe">Tout effacer</button></div>
+  <div class="bar"><button class="primary" id="bk">${ico("download")} Sauvegarder (.json)</button><button id="rs">${ico("upload")} Restaurer / fusionner…</button><input type="file" id="rsf" accept=".json,application/json" hidden>
+  <span class="grow"></span><button class="danger" id="wipe">${ico("trash")} Tout effacer</button></div>
   <p class="hint">Traductions apprises (FR → AR) : ${Object.keys(s.learned).length}. <button class="link" id="clrLearn">Vider</button></p></div>`;
 }
 function typeOpOptions(v){return [["","Aucune case (mise à jour / confirmation annuelle)"],["immat","Immatriculation au RC"],["modif","Modification du RC"]].map(([k,l])=>`<option value="${k}" ${v===k?"selected":""}>${l}</option>`).join("")}
@@ -860,7 +878,7 @@ function editPerson(id,done){
   const isNew=!id||!DB.persons[id];
   const p=isNew?newPerson():clone(DB.persons[id]);
   const n=isNew?0:usage(p.id);
-  const mb=openModal(`<div class="mh"><h2>${isNew?"Nouvelle personne":"Modifier : "+esc(pName(p))}</h2><button class="x">×</button></div>
+  const mb=openModal(`<div class="mh"><h2>${isNew?"Nouvelle personne":"Modifier : "+esc(pName(p))}</h2><button class="x" aria-label="Fermer">${ico("close")}</button></div>
   <div class="mbody">
   ${n>1?`<p class="hint tip" style="margin-top:0">Cette personne figure dans ${n} dossiers : les modifications seront reprises dans chacun.</p>`:""}
   <fieldset><legend>Identité</legend><div class="grid">
@@ -908,10 +926,10 @@ function findPersonByLabel(v){v=String(v||"").trim();if(!v)return null;const ps=
 function editDossier(id){
   const isNew=!id||!DB.dossiers[id];
   const d=isNew?newDossier():clone(DB.dossiers[id]);
-  const mb=openModal(`<div class="mh"><h2 id="dTitle"></h2><button class="x">×</button></div><div class="mbody" id="dBody"></div>
-  <div class="mf"><button id="dPrev">Aperçu</button><span class="grow"></span><button data-close>Annuler</button><button class="primary" id="dSave">Enregistrer</button></div>`,"wide");
+  const mb=openModal(`<div class="mh"><h2 id="dTitle"></h2><button class="x" aria-label="Fermer">${ico("close")}</button></div><div class="mbody" id="dBody"></div>
+  <div class="mf"><button id="dPrev">${ico("eye")} Aperçu</button><span class="grow"></span><button data-close>Annuler</button><button class="primary" id="dSave">${ico("check")} Enregistrer</button></div>`,"wide");
   const body=$("#dBody",mb);
-  const personPicker=(k,pid,label)=>`<div class="fld"><span>${label}</span><div class="picker"><input list="dl-persons" data-pick="${k}" value="${esc(pid&&P(pid)?pLabel(P(pid)):"")}" placeholder="Tapez quelques lettres du nom ou le NIN…"><button class="sm" data-newp="${k}" title="Créer une personne">+ Nouvelle</button>${pid&&P(pid)?`<button class="sm" data-editp="${pid}" title="Modifier cette personne">✎</button>`:""}</div></div>`;
+  const personPicker=(k,pid,label)=>`<div class="fld"><span>${label}</span><div class="picker"><input list="dl-persons" data-pick="${k}" value="${esc(pid&&P(pid)?pLabel(P(pid)):"")}" placeholder="Tapez quelques lettres du nom ou le NIN…"><button class="sm" data-newp="${k}" title="Créer une personne">${ico("plus")} Nouvelle</button>${pid&&P(pid)?`<button class="sm" data-editp="${pid}" title="Modifier cette personne" aria-label="Modifier cette personne">${ico("edit")}</button>`:""}</div></div>`;
   function draw(){
     $("#dTitle",mb).textContent=isNew?"Nouveau dossier":"Dossier : "+(d.raison||d.raisonAr||"");
     const decId=d.declarantId;
@@ -930,7 +948,7 @@ function editDossier(id){
     <fieldset><legend>Bénéficiaires effectifs (${d.be.length}) — un formulaire par bénéficiaire</legend>`;
     d.be.forEach((b,i)=>{
       h+=`<div class="becard" data-i="${i}"><div class="hd"><b>Bénéficiaire ${i+1}</b>
-        ${i>0?`<button class="sm" data-mv="${i}" title="Monter">↑</button>`:""}<button class="sm danger" data-rmbe="${i}">Retirer</button></div>
+        ${i>0?`<button class="sm" data-mv="${i}" title="Monter" aria-label="Monter">${ico("up")}</button>`:""}<button class="sm danger" data-rmbe="${i}">${ico("trash")} Retirer</button></div>
         <div class="grid">${personPicker("be."+i+".personId",b.personId,"Personne")}
         <div class="fld"><span>Associé / actionnaire</span><div class="radios" style="padding-top:6px">
           <label><input type="radio" name="lien${i}" data-k="be.${i}.lien" value="direct" ${b.lien==="direct"?"checked":""}> Direct</label>
@@ -945,12 +963,12 @@ function editDossier(id){
         <div class="fld"><span>Documents présentés (si différents du dossier)</span><div class="pairfr">${inp(`be.${i}.documents`,b.documents,{list:"dl-docs",ar:`be.${i}.documentsAr`,ph:"= dossier"})}${inp(`be.${i}.documentsAr`,b.documentsAr,{rtl:true,ph:"بالعربية"})}</div></div>
         </div></div>`;
     });
-    h+=`<div class="bar" style="margin:0"><button id="addBe">+ Ajouter un bénéficiaire</button>${decId&&!d.be.some(b=>b.personId===decId)?`<button id="decBe">+ Le déclarant est aussi bénéficiaire</button>`:""}</div></fieldset>
+    h+=`<div class="bar" style="margin:0"><button id="addBe">${ico("plus")} Ajouter un bénéficiaire</button>${decId&&!d.be.some(b=>b.personId===decId)?`<button id="decBe">${ico("plus")} Le déclarant est aussi bénéficiaire</button>`:""}</div></fieldset>
     <fieldset><legend>Documents présentés (valeur du dossier)</legend>${FB("","documents",{},d,"dl-docs")}</fieldset>
     <fieldset><legend>Contrôle</legend><ul class="issues" id="dIss"></ul></fieldset>`;
     body.innerHTML=h;issues();
   }
-  function issues(){const r=checkDossier(d);$("#dIss",mb).innerHTML=(r.e.map(x=>`<li class="e">${esc(x)}</li>`).join("")+r.w.map(x=>`<li class="w">${esc(x)}</li>`).join(""))||`<li style="color:var(--ok)">✓ Dossier complet</li>`}
+  function issues(){const r=checkDossier(d);$("#dIss",mb).innerHTML=(r.e.map(x=>`<li class="e">${esc(x)}</li>`).join("")+r.w.map(x=>`<li class="w">${esc(x)}</li>`).join(""))||`<li class="ok">${ico("check")} Dossier complet</li>`}
   bindDraft(body,d,el=>{
     // cocher automatiquement le critère quand un pourcentage est saisi
     const m=/^be\.(\d+)\.(cap|vote)Pct$/.exec(el.dataset.k);
@@ -997,7 +1015,7 @@ function editDossier(id){
 /* ---------- Modification en lot ---------- */
 function bulkEdit(){
   const s=DB.settings;
-  const mb=openModal(`<div class="mh"><h2>Modifier ${SEL.size} dossier(s)</h2><button class="x">×</button></div><div class="mbody">
+  const mb=openModal(`<div class="mh"><h2>Modifier ${SEL.size} dossier(s)</h2><button class="x" aria-label="Fermer">${ico("close")}</button></div><div class="mbody">
   <p class="hint" style="margin-top:0">Cochez les champs à remplacer dans tous les dossiers sélectionnés.</p>
   <label class="chk"><input type="checkbox" id="b1"> Date de la déclaration <input type="date" id="v1" value="${esc(s.dateDeclaration||today())}" style="margin-left:auto"></label>
   <label class="chk"><input type="checkbox" id="b2"> Case en tête <select id="v2" style="margin-left:auto">${typeOpOptions(s.typeOp)}</select></label>
@@ -1019,9 +1037,9 @@ function bulkEdit(){
 function preview(id,lang="fr"){
   const d=DB.dossiers[id];if(!d)return;
   const mb=openModal(`<div class="mh"><h2>Aperçu — ${esc(d.raison||d.raisonAr)}</h2>
-   <div class="seg"><button data-l="fr" class="${lang==="fr"?"on":""}">Français</button><button data-l="ar" class="${lang==="ar"?"on":""}">العربية</button></div><button class="x">×</button></div>
+   <div class="seg"><button data-l="fr" class="${lang==="fr"?"on":""}">Français</button><button data-l="ar" class="${lang==="ar"?"on":""}">العربية</button></div><button class="x" aria-label="Fermer">${ico("close")}</button></div>
    <div class="mbody"><div class="preview" id="pv"></div></div>
-   <div class="mf"><span class="grow sub" id="pvInfo"></span><button id="pvPrint">Imprimer / PDF texte</button><button id="pvW">⇩ Word</button><button class="primary" id="pvP">⇩ PDF</button><button data-close>Fermer</button></div>`,"wide");
+   <div class="mf"><span class="grow sub" id="pvInfo"></span><button id="pvPrint">${ico("printer")} Imprimer / PDF texte</button><button id="pvW">${ico("download")} Word</button><button class="primary" id="pvP">${ico("download")} PDF</button><button data-close>Fermer</button></div>`,"wide");
   mb.dataset.soft="1";
   const pv=$("#pv",mb);
   function draw(){
@@ -1041,7 +1059,7 @@ function preview(id,lang="fr"){
     if(!await testPdf()){toast("Ce navigateur ne permet pas l'export PDF direct : utilisez « Imprimer / PDF texte ».",5000);return}
     const b=$("#pvP",mb);b.disabled=true;b.textContent="Génération…";
     try{download(await pdfFor(formsFor(d,lang),lang,T[lang].title),applyPattern(DB.settings.filePattern,d,{langue:lang.toUpperCase(),be:""})+".pdf")}catch(e){console.error(e);toast("Erreur PDF : "+e.message,5000)}
-    b.disabled=false;b.textContent="⇩ PDF";
+    b.disabled=false;b.innerHTML=ico("download")+" PDF";
   };
   $("#pvPrint",mb).onclick=()=>printForms(formsFor(d,lang),lang);
   requestAnimationFrame(draw);
@@ -1066,7 +1084,7 @@ function openExport(ids){
   if(!ids.length){toast("Aucun dossier à exporter");return}
   const o=DB.settings.exp;
   let nErr=0,nWarn=0;ids.forEach(id=>{const r=checkDossier(DB.dossiers[id]);if(r.e.length)nErr++;else if(r.w.length)nWarn++});
-  const mb=openModal(`<div class="mh"><h2>Exporter ${ids.length} dossier(s)</h2><button class="x">×</button></div><div class="mbody">
+  const mb=openModal(`<div class="mh"><h2>Exporter ${ids.length} dossier(s)</h2><button class="x" aria-label="Fermer">${ico("close")}</button></div><div class="mbody">
    <div class="grid"><div><div class="sub" style="margin-bottom:4px">Formats</div>
     <label class="chk"><input type="checkbox" id="e_wordFr" ${o.wordFr?"checked":""}> Word — Français</label>
     <label class="chk"><input type="checkbox" id="e_wordAr" ${o.wordAr?"checked":""}> Word — العربية</label>
@@ -1077,7 +1095,7 @@ function openExport(ids){
     <p class="hint">Structure : <b>${esc(applyPattern(DB.settings.folderPattern,DB.dossiers[ids[0]],{}))}/</b>${esc(applyPattern(DB.settings.filePattern,DB.dossiers[ids[0]],{langue:"FR",be:""}))}.docx</p></div></div>
    ${nErr||nWarn?`<div class="warnbox" style="margin-top:10px">${nErr?`<b>${nErr} dossier(s) comportent des erreurs</b> (champs obligatoires manquants) : les zones vides resteront en pointillés. `:""}${nWarn?`${nWarn} dossier(s) ont des points à vérifier.`:""} Un rapport est joint au fichier .zip.</div>`:""}
    <div id="eProg" style="display:none;margin-top:14px"><div class="prog"><i></i></div><div class="sub" id="eTxt" style="margin-top:6px"></div></div>
-  </div><div class="mf"><button data-close>Annuler</button><button class="primary" id="eGo">⇩ Générer</button></div>`,"narrow");
+  </div><div class="mf"><button data-close>Annuler</button><button class="primary" id="eGo">${ico("download")} Générer</button></div>`,"narrow");
   $("#eGo",mb).onclick=async()=>{
     const opt={};["wordFr","wordAr","pdfFr","pdfAr","perBe"].forEach(k=>opt[k]=$("#e_"+k,mb).checked);
     if(!(opt.wordFr||opt.wordAr||opt.pdfFr||opt.pdfAr)){toast("Choisissez au moins un format");return}

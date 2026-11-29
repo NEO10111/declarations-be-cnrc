@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Déclarations BE — Bénéficiaire effectif (CNRC)</title>
+<meta name="description" content="Saisie et export (Word / PDF, français / arabe) des déclarations du bénéficiaire effectif — stockage local, aucune donnée envoyée.">
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--ink:#1d2330;--mut:#667085;--line:#e3e6eb;--pri:#0f5c4c;--pri2:#e6f2ef;--err:#b42318;--errbg:#fdecea;--warn:#b54708;--warnbg:#fef4e6;--ok:#067647;--okbg:#e7f6ee;--r:10px}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 12px;white-space:nowrap}
+button:hover{border-color:#c5cad3;background:#fafbfc}
+button.primary{background:var(--pri);border-color:var(--pri);color:#fff}
+button.primary:hover{background:#0c4d40}
+button.danger{color:var(--err)}
+button.sm{padding:4px 9px;font-size:13px}
+button.link{border:0;background:none;color:var(--pri);padding:2px 4px;text-decoration:underline}
+button:disabled{opacity:.5;cursor:default}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:18px;padding:10px 20px;background:#fff;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.brand b{font-size:16px;display:block}.brand span{color:var(--mut);font-size:12px}
+.tabs{display:flex;gap:4px;flex:1}
+.tabs button{border:0;background:none;padding:8px 12px;border-radius:8px;color:var(--mut);font-weight:500}
+.tabs button.on{background:var(--pri2);color:var(--pri)}
+.tabs .n{font-size:11px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:0 6px;margin-left:4px}
+main{max-width:1240px;margin:0 auto;padding:18px 20px 60px}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.bar .grow{flex:1}
+.search{padding:7px 10px;border:1px solid var(--line);border-radius:8px;min-width:260px;background:#fff}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;margin-bottom:14px}
+.card h3{margin:0 0 10px;font-size:15px}
+table.list{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+table.list th{text-align:left;font-weight:600;color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.03em;padding:9px 10px;background:#fafbfc;border-bottom:1px solid var(--line)}
+table.list td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+table.list tr:last-child td{border-bottom:0}
+table.list tr:hover td{background:#fbfcfd}
+td.act{text-align:right;white-space:nowrap}
+.ar{direction:rtl;font-family:"Segoe UI",Tahoma,Arial,"Noto Naskh Arabic",sans-serif}
+.sub{color:var(--mut);font-size:12px}
+.badge{display:inline-block;font-size:12px;border-radius:20px;padding:2px 9px;font-weight:500;cursor:default}
+.b-ok{background:var(--okbg);color:var(--ok)}.b-err{background:var(--errbg);color:var(--err)}.b-warn{background:var(--warnbg);color:var(--warn)}
+.empty{text-align:center;padding:50px 20px;color:var(--mut);background:#fff;border:1px dashed var(--line);border-radius:var(--r)}
+.empty b{display:block;color:var(--ink);font-size:16px;margin-bottom:6px}
+/* forms */
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 14px}
+.full{grid-column:1/-1}
+.fld{display:flex;flex-direction:column;gap:3px;min-width:0}
+.fld>span{font-size:12px;color:var(--mut);font-weight:500}
+.fld input,.fld select,.fld textarea{width:100%;padding:7px 9px;border:1px solid #d0d5dd;border-radius:7px;background:#fff;min-width:0}
+.fld input:focus,.fld select:focus,.fld textarea:focus{outline:2px solid #9fd3c5;border-color:var(--pri)}
+.fld textarea{resize:vertical;min-height:38px}
+.fld .ar,.fld input.ar{text-align:right}
+.pairfr{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.chk{display:flex;align-items:flex-start;gap:8px;padding:4px 0;cursor:pointer}
+.chk input{margin-top:3px}
+.radios{display:flex;gap:14px;flex-wrap:wrap}
+.radios label{display:flex;gap:6px;align-items:center;cursor:pointer}
+fieldset{border:1px solid var(--line);border-radius:var(--r);padding:12px 14px 14px;margin:0 0 14px}
+legend{font-weight:600;padding:0 6px}
+.picker{display:flex;gap:6px}
+.picker>input{flex:1}
+.picker>input.pc{flex:none;width:90px}
+.becard{border:1px solid var(--line);border-left:4px solid var(--pri);border-radius:var(--r);padding:12px 14px;margin-bottom:12px;background:#fcfdfd}
+.becard .hd{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.becard .hd b{flex:1}
+.issues{margin:0;padding:0;list-style:none;font-size:13px}
+.issues li{padding:3px 0 3px 18px;position:relative}
+.issues li:before{content:"";position:absolute;left:4px;top:10px;width:7px;height:7px;border-radius:50%}
+.issues li.e{color:var(--err)}.issues li.e:before{background:var(--err)}
+.issues li.w{color:var(--warn)}.issues li.w:before{background:var(--warn)}
+.hint{font-size:12px;color:var(--mut);margin:4px 0 0}
+.hint.tip{background:var(--pri2);color:#0b4a3d;padding:8px 10px;border-radius:8px}
+/* modal */
+.mb{position:fixed;inset:0;background:rgba(16,24,40,.45);display:flex;align-items:flex-start;justify-content:center;padding:28px 14px;overflow:auto;z-index:50}
+.modal{background:#fff;border-radius:14px;width:min(980px,100%);box-shadow:0 20px 50px rgba(0,0,0,.25);display:flex;flex-direction:column;max-height:calc(100vh - 56px)}
+.modal.narrow{width:min(620px,100%)}
+.modal.wide{width:min(1100px,100%)}
+.mh{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.mh h2{margin:0;font-size:17px;flex:1}
+.mbody{padding:16px 18px;overflow:auto;flex:1}
+.mf{display:flex;gap:8px;justify-content:flex-end;align-items:center;padding:12px 18px;border-top:1px solid var(--line);background:#fafbfc;border-radius:0 0 14px 14px}
+.mf .grow{flex:1}
+.x{border:0;background:none;font-size:22px;line-height:1;padding:2px 8px;color:var(--mut)}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:90;display:flex;flex-direction:column;gap:6px;align-items:center}
+#toast div{background:#1d2330;color:#fff;padding:9px 16px;border-radius:9px;box-shadow:0 6px 20px rgba(0,0,0,.2);max-width:90vw}
+.prog{height:8px;background:#eef0f3;border-radius:6px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--pri);width:0;transition:width .15s}
+.preview{background:#e9ebef;padding:16px;border-radius:10px;display:flex;flex-direction:column;align-items:center;gap:14px}
+.preview .sheet{box-shadow:0 2px 10px rgba(0,0,0,.18);transform-origin:top center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0}
+.seg button.on{background:var(--pri);color:#fff}
+.kbd{font-family:ui-monospace,Consolas,monospace;background:#f2f4f7;border:1px solid var(--line);border-radius:5px;padding:0 5px;font-size:12px}
+.help h3{margin-top:22px}.help li{margin:4px 0}
+.warnbox{background:var(--warnbg);color:#7a3306;border-radius:8px;padding:10px 12px;font-size:13px}
+#render{position:fixed;left:-30000px;top:0;width:794px;pointer-events:none}
+@media (max-width:760px){.grid,.grid3,.pairfr{grid-template-columns:1fr}.search{min-width:0;flex:1}}
+@media print{body>*:not(#printzone){display:none!important}#printzone{display:block!important}}
+#printzone{display:none}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><b>Déclarations BE</b><span>Bénéficiaire effectif · CNRC · FR / AR</span></div>
+  <nav class="tabs" id="tabs">
+    <button data-tab="dossiers" class="on">Dossiers<span class="n" id="cntD">0</span></button>
+    <button data-tab="personnes">Personnes<span class="n" id="cntP">0</span></button>
+    <button data-tab="parametres">Paramètres</button>
+    <button data-tab="aide">Aide</button>
+  </nav>
+  <button id="btnExportAll" class="primary">⇩ Exporter tous les dossiers</button>
+</header>
+<main id="main"></main>
+<div id="modals"></div>
+<div id="toast"></div>
+<div id="render"></div>
+<div id="printzone"></div>
+<datalist id="dl-persons"></datalist>
+<datalist id="dl-nat"></datalist>
+<datalist id="dl-wil"></datalist>
+<datalist id="dl-lieu"></datalist>
+<datalist id="dl-qual"></datalist>
+<datalist id="dl-docs"></datalist>
+
+<script>
+"use strict";
+/* =====================================================================
+   1. DONNÉES DE RÉFÉRENCE (dictionnaires FR → AR)
+   ===================================================================== */
+const WILAYAS=[["Adrar","أدرار"],["Chlef","الشلف"],["Laghouat","الأغواط"],["Oum El Bouaghi","أم البواقي"],["Batna","باتنة"],["Béjaïa","بجاية"],["Biskra","بسكرة"],["Béchar","بشار"],["Blida","البليدة"],["Bouira","البويرة"],["Tamanrasset","تمنراست"],["Tébessa","تبسة"],["Tlemcen","تلمسان"],["Tiaret","تيارت"],["Tizi Ouzou","تيزي وزو"],["Alger","الجزائر"],["Djelfa","الجلفة"],["Jijel","جيجل"],["Sétif","سطيف"],["Saïda","سعيدة"],["Skikda","سكيكدة"],["Sidi Bel Abbès","سيدي بلعباس"],["Annaba","عنابة"],["Guelma","قالمة"],["Constantine","قسنطينة"],["Médéa","المدية"],["Mostaganem","مستغانم"],["M'Sila","المسيلة"],["Mascara","معسكر"],["Ouargla","ورقلة"],["Oran","وهران"],["El Bayadh","البيض"],["Illizi","إليزي"],["Bordj Bou Arréridj","برج بوعريريج"],["Boumerdès","بومرداس"],["El Tarf","الطارف"],["Tindouf","تندوف"],["Tissemsilt","تيسمسيلت"],["El Oued","الوادي"],["Khenchela","خنشلة"],["Souk Ahras","سوق أهراس"],["Tipaza","تيبازة"],["Mila","ميلة"],["Aïn Defla","عين الدفلى"],["Naâma","النعامة"],["Aïn Témouchent","عين تموشنت"],["Ghardaïa","غرداية"],["Relizane","غليزان"],["Timimoun","تيميمون"],["Bordj Badji Mokhtar","برج باجي مختار"],["Ouled Djellal","أولاد جلال"],["Béni Abbès","بني عباس"],["In Salah","عين صالح"],["In Guezzam","عين قزام"],["Touggourt","تقرت"],["Djanet","جانت"],["El M'Ghair","المغير"],["El Meniaa","المنيعة"]];
+const NATS=[["Algérienne","جزائرية"],["Française","فرنسية"],["Tunisienne","تونسية"],["Marocaine","مغربية"],["Libyenne","ليبية"],["Mauritanienne","موريتانية"],["Égyptienne","مصرية"],["Turque","تركية"],["Chinoise","صينية"],["Italienne","إيطالية"],["Espagnole","إسبانية"],["Portugaise","برتغالية"],["Allemande","ألمانية"],["Belge","بلجيكية"],["Suisse","سويسرية"],["Britannique","بريطانية"],["Américaine","أمريكية"],["Canadienne","كندية"],["Syrienne","سورية"],["Libanaise","لبنانية"],["Jordanienne","أردنية"],["Palestinienne","فلسطينية"],["Saoudienne","سعودية"],["Émiratie","إماراتية"],["Qatarie","قطرية"],["Koweïtienne","كويتية"],["Malienne","مالية"],["Nigérienne","نيجرية"],["Indienne","هندية"],["Russe","روسية"],["Coréenne","كورية"],["Japonaise","يابانية"],["Algérienne / Française","جزائرية / فرنسية"]];
+const QUALS=[["Gérant","مسير"],["Gérant associé","شريك مسير"],["Associé gérant","شريك مسير"],["Associé unique","الشريك الوحيد"],["Gérant associé unique","المسير الشريك الوحيد"],["Associé","شريك"],["Actionnaire","مساهم"],["Président du conseil d'administration","رئيس مجلس الإدارة"],["Président directeur général","الرئيس المدير العام"],["Directeur général","المدير العام"],["Représentant légal","الممثل القانوني"],["Mandataire","وكيل"],["Commissaire aux comptes","محافظ الحسابات"]];
+const DOCS=[["Copie de la pièce d'identité du bénéficiaire effectif","نسخة من بطاقة التعريف للمستفيد الحقيقي"],["Copie de la carte nationale d'identité","نسخة من بطاقة التعريف الوطنية"],["Copie du passeport","نسخة من جواز السفر"],["Statuts de la société","القانون الأساسي للشركة"],["Extrait du registre du commerce","مستخرج من السجل التجاري"],["Copie de la pièce d'identité et statuts de la société","نسخة من بطاقة التعريف والقانون الأساسي للشركة"]];
+const MISC=[["Algérie","الجزائر"],["France","فرنسا"],["Tunisie","تونس"],["Maroc","المغرب"],["Daïra","دائرة"],["APC","البلدية"]];
+
+const HEADER_FR=["République Algérienne Démocratique et Populaire","Ministère du Commerce Intérieur et de la Régulation du Marché National","Centre National du Registre du Commerce"];
+const HEADER_AR=["الجمهورية الجزائرية الديمقراطية الشعبية","وزارة التجارة الداخلية وضبط السوق الوطنية","المركز الوطني للسجل التجاري"];
+
+/* Textes officiels du formulaire (modèle bilingue CNRC) */
+const T={
+fr:{ante:"Antenne locale de la wilaya de",title:"Déclaration du bénéficiaire effectif",immat:"Immatriculation au registre du commerce",modif:"Modification du registre du commerce",
+secSoc:"INFORMATIONS RELATIVES À LA SOCIÉTÉ",raison:"Raison sociale",rc:"Numéro du registre du commerce",siege:"Adresse du siège social",
+secDec:"INFORMATIONS DU DÉCLARANT",nom:"Nom",prenom:"Prénom",telmail:"N° Téléphone / Email",nat:"Nationalité",adr:"Adresse et / ou lieu de résidence",nin:"Numéro d’identification national (NIN)",cni:"Numéro de la carte nationale d’identité",lieuDel:"Lieu de délivrance",dateDel:"Date de délivrance",dateExp:"Date d’expiration",pass:"Numéro du passeport pour les étrangers",qual:"Qualité du déclarant",
+secBe:"INFORMATIONS DU BÉNÉFICIAIRE EFFECTIF",nomPrenom:"Nom et prénom",naiss:"Date et lieu de naissance",
+critT:"Déterminer les critères par lesquels le bénéficiaire effectif exerce le contrôle sur la personne morale :",
+q:"Le bénéficiaire effectif est-il un associé ou un actionnaire direct ou indirect de la personne morale ?",direct:"Direct",indirect:"Indirect",
+c1:"(1) Possession d’une participation majoritaire effective, directement ou indirectement :",
+c1a:"Au moins 20 % du capital de la personne morale. Déterminer le pourcentage :",
+c1b:"Au moins 20 % des droits de vote de la personne morale. Déterminer le pourcentage :",
+c2:"(2) Il exerce un pouvoir ou un contrôle effectif ou légal par tous moyens, directs ou indirects, sur les organes de direction, d’administration ou de gestion ou sur l’assemblée générale ou sur le fonctionnement de la personne morale, en déterminant le contenu des décisions qui sont prises par l’assemblée générale grâce aux droits de vote dont il dispose, ou du fait de la jouissance, en sa qualité d’associé ou d’actionnaire, du pouvoir de nommer ou de révoquer la majorité des membres des organes d’administration, de gestion ou de contrôle de la personne morale ou autres outils de contrôle ou de pouvoir.",
+c3:"(3) Dans le cas où le ou les bénéficiaire(s) effectif(s) n’est / ne sont pas connu(s), conformément aux critères (1) et (2) ci-dessus, le bénéficiaire effectif est la personne physique ayant la qualité de représentant légal de la personne morale.",
+dateBe:"La date à laquelle ladite personne est devenue bénéficiaire effectif",docs:"Documents présentés",
+autre:"Est-ce qu’il y a un autre bénéficiaire effectif autre que celui déclaré sur ce document ?",oui:"Oui",non:"Non",
+autreNote:"Si la réponse est « oui », veuillez renseigner et adjoindre à la déclaration, un exemplaire pour chaque bénéficiaire effectif à part.",
+engag:"Je soussigné, reconnais l’exactitude des informations fournies ci-dessus, assume toutes les responsabilités légales résultant de ma déclaration et m’engage à mettre à jour les données susmentionnées, en cas de modification de celles-ci dans les délais fixés.",
+dateDecl:"Date de la déclaration",sign:"Signature du déclarant",
+notice:"Toute déclaration incomplète ou fausse sera punie conformément aux dispositions législatives en vigueur, notamment la loi n° 05-01 du 27 Dhou El Hidja 1425 correspondant au 6 février 2005, modifiée et complétée, relative à la prévention et à la lutte contre le blanchiment d’argent et le financement du terrorisme.",
+naissSep:" à "},
+ar:{ante:"الفرع المحلي لولاية",title:"التصريح بالمستفيد الحقيقي",immat:"القيد في السجل التجاري",modif:"التعديل في السجل التجاري",
+secSoc:"المعلومات الخاصة بالشركة",raison:"التسمية الاجتماعية",rc:"رقم التسجيل في السجل التجاري",siege:"عنوان المقر الاجتماعي",
+secDec:"المعلومات الخاصة بالمصرح",nom:"اللقب",prenom:"الاسم",telmail:"رقم الهاتف / البريد الإلكتروني",nat:"الجنسية",adr:"العنوان و/أو مكان الإقامة",nin:"رقم التعريف الوطني (NIN)",cni:"رقم بطاقة التعريف الوطنية",lieuDel:"مكان الإصدار",dateDel:"تاريخ الإصدار",dateExp:"تاريخ انتهاء الصلاحية",pass:"رقم جواز السفر بالنسبة للأجانب",qual:"صفة المصرح في الشركة",
+secBe:"المعلومات الخاصة بالمستفيد الحقيقي",nomPrenom:"الاسم واللقب",naiss:"تاريخ ومكان الميلاد",
+critT:"تحديد معايير كيفية ممارسة المستفيد الحقيقي السيطرة على الشخص المعنوي:",
+q:"هل المستفيد الحقيقي شريك أو مساهم مباشر أو غير مباشر في الشخص المعنوي؟",direct:"مباشر",indirect:"غير مباشر",
+c1:"(1) حيازة حصة ملكية مسيطرة فعلياً بطريقة مباشرة أو غير مباشرة:",
+c1a:"لا تقل عن نسبة 20% من رأسمال الشخص المعنوي. تحديد النسبة:",
+c1b:"لا تقل عن نسبة 20% من حقوق التصويت للشخص المعنوي. تحديد النسبة:",
+c2:"(2) يمارس سيطرة أو رقابة فعلية أو قانونية، بأي وسيلة كانت مباشرة أو غير مباشرة، على أجهزة التصرف والإدارة أو التسيير أو على الجمعية العامة أو على سير عمل الشخص المعنوي، وذلك من خلال تحديد محتوى القرارات التي تتخذها الجمعية العامة بفضل حقوق التصويت التي يتصرف فيها أو من خلال تمتعه بوصفه شريكاً أو مساهماً بصلاحية تعيين أو عزل أغلبية أعضاء أجهزة الإدارة أو التسيير أو الرقابة في الشخص المعنوي أو غير ذلك من أدوات الرقابة أو السيطرة.",
+c3:"(3) في حالة عدم التوصل لمعرفة المستفيد أو المستفيدين الحقيقيين وفق المعيارين (1) و(2) أعلاه، يكون المستفيد الحقيقي الشخص الطبيعي الذي يشغل منصب الممثل القانوني للشخص المعنوي.",
+dateBe:"التاريخ الذي أصبح فيه الشخص المذكور أعلاه مستفيداً حقيقياً",docs:"الوثائق والمستندات المقدمة",
+autre:"هل يوجد مستفيد حقيقي آخر غير الذي تم التصريح به في هذه الوثيقة؟",oui:"نعم",non:"لا",
+autreNote:"إذا تمت الإجابة بـ «نعم»، يرجى ملء نموذج منفصل لكل مستفيد حقيقي على حدة وإلحاقه بالتصريح.",
+engag:"أنا الموقع أدناه أقر بصحة المعلومات المقدمة أعلاه، وأتحمل جميع المسؤوليات القانونية المترتبة على هذا التصريح، وأتعهد بتحيين البيانات المصرح بها عند كل تعديل يطرأ عليها في الآجال المحددة.",
+dateDecl:"تاريخ التصريح",sign:"توقيع المصرح:",
+notice:"كل تصريح ناقص أو كاذب يعاقب عليه طبقاً للأحكام التشريعية المعمول بها، لا سيما القانون رقم 05-01 المؤرخ في 27 ذي الحجة عام 1425 الموافق 6 فبراير سنة 2005 والمتعلق بالوقاية من تبييض الأموال وتمويل الإرهاب ومكافحتهما، المعدل والمتمم.",
+naissSep:" بـ "}
+};
+
+/* =====================================================================
+   2. STOCKAGE (localStorage) + utilitaires
+   ===================================================================== */
+const LS_KEY="beApp.v1";
+const DEF_SETTINGS={cabinet:"",annee:new Date().getFullYear(),dateDeclaration:"",wilaya:"",wilayaAr:"",typeOp:"",
+ qualite:"Gérant",qualiteAr:"مسير",documents:DOCS[0][0],documentsAr:DOCS[0][1],
+ headerFr:HEADER_FR.join("\n"),headerAr:HEADER_AR.join("\n"),
+ folderPattern:"{societe}_{rc}",filePattern:"Declaration_BE_{societe}_{annee}_{langue}",
+ exp:{wordFr:true,wordAr:true,pdfFr:true,pdfAr:true,perBe:false},
+ learned:{},lastBackup:null};
+let DB=load();
+function load(){
+  let d=null;
+  try{d=JSON.parse(localStorage.getItem(LS_KEY)||"null")}catch(e){console.error(e)}
+  if(!d||typeof d!=="object")d={};
+  d.v=1;d.persons=d.persons||{};d.dossiers=d.dossiers||{};
+  d.settings=Object.assign({},DEF_SETTINGS,d.settings||{});
+  d.settings.exp=Object.assign({},DEF_SETTINGS.exp,(d.settings&&d.settings.exp)||{});
+  d.settings.learned=d.settings.learned||{};
+  return d;
+}
+let saveTimer=null,storageOK=true;
+function save(now){
+  clearTimeout(saveTimer);
+  const w=()=>{try{localStorage.setItem(LS_KEY,JSON.stringify(DB));storageOK=true}catch(e){storageOK=false;toast("⚠ Enregistrement impossible : stockage du navigateur plein ou désactivé. Faites une sauvegarde JSON.",6000)}};
+  if(now)w();else saveTimer=setTimeout(w,200);
+}
+window.addEventListener("beforeunload",()=>{if(saveTimer){clearTimeout(saveTimer);try{localStorage.setItem(LS_KEY,JSON.stringify(DB))}catch(e){}}});
+window.addEventListener("storage",e=>{if(e.key===LS_KEY&&!document.querySelector(".mb")){DB=load();render();toast("Données mises à jour depuis un autre onglet")}});
+
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const clone=o=>JSON.parse(JSON.stringify(o));
+const norm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[’']/g,"'").replace(/\s+/g," ").trim();
+const hasAr=s=>/[\u0600-\u06ff]/.test(s||"");
+const fmtD=iso=>{if(!iso)return"";const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);return m?`${m[3]}/${m[2]}/${m[1]}`:iso};
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+function toast(msg,ms=2600){const t=document.createElement("div");t.textContent=msg;$("#toast").appendChild(t);setTimeout(()=>t.remove(),ms)}
+function getPath(o,p){return p.split(".").reduce((a,k)=>a==null?undefined:a[k],o)}
+function setPath(o,p,v){const ks=p.split(".");let a=o;for(let i=0;i<ks.length-1;i++){if(a[ks[i]]==null)a[ks[i]]=/^\d+$/.test(ks[i+1])?[]:{};a=a[ks[i]]}a[ks[ks.length-1]]=v}
+
+/* Traduction FR -> AR : dictionnaires + paires apprises */
+function suggestAr(fr){
+  const n=norm(fr);if(!n)return"";
+  if(DB.settings.learned[n])return DB.settings.learned[n];
+  for(const L of [WILAYAS,NATS,QUALS,DOCS,MISC])for(const [f,a] of L)if(norm(f)===n)return a;
+  return"";
+}
+function learn(fr,ar){
+  if(!fr||!ar||!hasAr(ar))return;
+  const n=norm(fr);if(n.length>80)return;
+  for(const L of [WILAYAS,NATS,QUALS,DOCS,MISC])for(const [f,a] of L)if(norm(f)===n&&a===ar)return;
+  DB.settings.learned[n]=ar;
+}
+const isAlg=p=>/^alg/.test(norm(p&&p.nationalite));
+
+/* =====================================================================
+   3. MODÈLE : personnes & dossiers
+   ===================================================================== */
+const PERSON_BI=["nom","prenom","lieuNaiss","nationalite","adresse","cniLieu","passLieu"];
+function newPerson(){return{id:uid(),nom:"",nomAr:"",prenom:"",prenomAr:"",dateNaiss:"",lieuNaiss:"",lieuNaissAr:"",nationalite:"Algérienne",nationaliteAr:"جزائرية",adresse:"",adresseAr:"",nin:"",tel:"",email:"",cniNum:"",cniDate:"",cniExp:"",cniLieu:"",cniLieuAr:"",passNum:"",passDate:"",passExp:"",passLieu:"",passLieuAr:"",notes:""}}
+function newBE(personId){return{personId:personId||"",lien:"direct",cap:false,capPct:"",vote:false,votePct:"",c2:false,c3:false,dateDevenu:"",documents:"",documentsAr:""}}
+function newDossier(){const s=DB.settings;return{id:uid(),raison:"",raisonAr:"",rc:"",siege:"",siegeAr:"",wilaya:s.wilaya,wilayaAr:s.wilayaAr,typeOp:s.typeOp,
+  declarantId:"",qualite:s.qualite,qualiteAr:s.qualiteAr,documents:s.documents,documentsAr:s.documentsAr,dateDeclaration:s.dateDeclaration,be:[],notes:"",updated:Date.now()}}
+const P=id=>DB.persons[id];
+function pName(p){return p?[(p.nom||"").toUpperCase(),p.prenom].filter(Boolean).join(" "):""}
+function pLabel(p){return `${pName(p)||"(sans nom)"} — ${p.nin?"NIN "+p.nin:p.passNum?"Pass. "+p.passNum:p.cniNum?"CNI "+p.cniNum:"#"+p.id.slice(-5)}`}
+function usage(pid){let n=0;for(const d of Object.values(DB.dossiers)){if(d.declarantId===pid||d.be.some(b=>b.personId===pid))n++}return n}
+function bi(o,f,lang){return lang==="ar"?(o[f+"Ar"]||o[f]||""):(o[f]||"")}
+
+/* Contrôles de cohérence */
+function checkPerson(p,ref,prefix){
+  const e=[],w=[],x=prefix?prefix+" : ":"";
+  if(!p){e.push(x+"personne introuvable");return{e,w}}
+  if(!p.nom)e.push(x+"nom manquant");
+  if(!p.prenom)e.push(x+"prénom manquant");
+  if(p.nin&&!/^\d{18}$/.test(p.nin.replace(/\s/g,"")))e.push(x+"le NIN doit comporter 18 chiffres");
+  if(isAlg(p)){if(!p.nin)w.push(x+"NIN manquant");if(!p.cniNum)w.push(x+"n° de carte d'identité manquant")}
+  else if(p.nationalite&&!p.passNum&&!p.cniNum)w.push(x+"n° de passeport manquant (étranger)");
+  if(!p.dateNaiss||!p.lieuNaiss)w.push(x+"date ou lieu de naissance manquant");
+  if(!p.nationalite)w.push(x+"nationalité manquante");
+  if(!p.adresse)w.push(x+"adresse manquante");
+  const r=ref||today();
+  if(p.cniExp&&p.cniExp<r)w.push(x+"carte d'identité expirée le "+fmtD(p.cniExp));
+  if(p.passExp&&p.passExp<r&&!isAlg(p))w.push(x+"passeport expiré le "+fmtD(p.passExp));
+  if(!p.nomAr||!p.prenomAr)w.push(x+"nom/prénom en arabe manquant (écriture latine reprise)");
+  return{e,w};
+}
+function checkDossier(d){
+  const e=[],w=[];
+  if(!d.raison&&!d.raisonAr)e.push("Raison sociale manquante");
+  if(!d.rc)e.push("Numéro du registre du commerce manquant");
+  if(!d.wilaya)w.push("Wilaya (antenne locale) non renseignée");
+  if(!d.siege)w.push("Adresse du siège social manquante");
+  if(!d.declarantId)e.push("Déclarant non choisi");
+  else{const r=checkPerson(P(d.declarantId),d.dateDeclaration,"Déclarant");e.push(...r.e);w.push(...r.w)}
+  if(!d.qualite)w.push("Qualité du déclarant manquante");
+  if(!d.be.length)e.push("Aucun bénéficiaire effectif");
+  let sum=0;
+  d.be.forEach((b,i)=>{
+    const x="BE "+(i+1);
+    if(!b.personId){e.push(x+" : personne non choisie");return}
+    const p=P(b.personId);
+    if(!(b.cap||b.vote||b.c2||b.c3))e.push(x+" : aucun critère de contrôle coché");
+    if(b.cap){const v=parseFloat(String(b.capPct).replace(",","."));if(isNaN(v))w.push(x+" : pourcentage du capital manquant");else{sum+=v;if(v<20)w.push(x+" : capital < 20 %")}}
+    if(b.vote){const v=parseFloat(String(b.votePct).replace(",","."));if(isNaN(v))w.push(x+" : pourcentage des droits de vote manquant");else if(v<20)w.push(x+" : droits de vote < 20 %")}
+    if(!b.dateDevenu)w.push(x+" : date d'acquisition de la qualité de BE manquante");
+    const r=checkPerson(p,d.dateDeclaration,x+" ("+(pName(p)||"?")+")");e.push(...r.e);w.push(...r.w);
+  });
+  if(sum>100.0001)e.push("La somme des pourcentages de capital dépasse 100 %");
+  if(!d.dateDeclaration)w.push("Date de la déclaration non renseignée");
+  return{e,w};
+}
+
+/* =====================================================================
+   4. CONSTRUCTION DU FORMULAIRE (blocs communs HTML / Word)
+   ===================================================================== */
+function pct(v){v=String(v||"").trim();if(!v)return"";return /%$/.test(v)?v:v+" %"}
+function buildForm(d,bi_,lang){
+  const t=T[lang],s=DB.settings,b=d.be[bi_]||newBE(),dec=P(d.declarantId)||{},be=P(b.personId)||{};
+  const L=(o,f)=>bi(o,f,lang);
+  const head=(lang==="ar"?s.headerAr:s.headerFr).split("\n").map(x=>x.trim()).filter(Boolean);
+  const nb=d.be.length;
+  const id=(p)=>[
+    {t:"pair",a:{l:t.cni,v:p.cniNum},b:{l:t.lieuDel,v:L(p,"cniLieu")}},
+    {t:"pair",a:{l:t.dateDel,v:fmtD(p.cniDate)},b:{l:t.dateExp,v:fmtD(p.cniExp)}},
+    {t:"pair",a:{l:t.pass,v:p.passNum},b:{l:t.dateDel,v:fmtD(p.passDate)}},
+    {t:"pair",a:{l:t.lieuDel,v:L(p,"passLieu")},b:{l:t.dateExp,v:fmtD(p.passExp)}}];
+  const nomComplet=lang==="ar"?[be.prenomAr||be.prenom,be.nomAr||be.nom].filter(Boolean).join(" "):[(be.nom||"").toUpperCase(),be.prenom].filter(Boolean).join(" ");
+  const naiss=[fmtD(be.dateNaiss),L(be,"lieuNaiss")].filter(Boolean).join(t.naissSep);
+  const p1=[
+    {t:"hdr",lines:head},
+    {t:"field",l:t.ante,v:L(d,"wilaya"),narrow:true},
+    {t:"title",text:t.title,sub:nb>1?`(${bi_+1}/${nb})`:""},
+    {t:"checks",items:[[d.typeOp==="immat",t.immat],[d.typeOp==="modif",t.modif]]},
+    {t:"sec",text:t.secSoc},
+    {t:"field",l:t.raison,v:L(d,"raison")},
+    {t:"field",l:t.rc,v:d.rc},
+    {t:"field",l:t.siege,v:L(d,"siege")},
+    {t:"sec",text:t.secDec},
+    {t:"pair",a:{l:t.nom,v:L(dec,"nom")},b:{l:t.prenom,v:L(dec,"prenom")}},
+    {t:"field",l:t.telmail,v:[dec.tel,dec.email].filter(Boolean).join(" / ")},
+    {t:"field",l:t.nat,v:L(dec,"nationalite")},
+    {t:"field",l:t.adr,v:L(dec,"adresse")},
+    {t:"field",l:t.nin,v:dec.nin},
+    ...id(dec),
+    {t:"field",l:t.qual,v:L(d,"qualite")},
+    {t:"sec",text:t.secBe},
+    {t:"field",l:t.nomPrenom,v:nomComplet},
+    {t:"field",l:t.naiss,v:naiss},
+    {t:"field",l:t.nat,v:L(be,"nationalite")},
+    {t:"field",l:t.adr,v:L(be,"adresse")},
+    {t:"field",l:t.nin,v:be.nin},
+    ...id(be)];
+  const docs=(lang==="ar"?(b.documentsAr||b.documents||d.documentsAr||d.documents):(b.documents||d.documents))||"";
+  const p2=[
+    {t:"p",text:t.critT,b:true},
+    {t:"q",text:t.q,items:[[b.lien==="direct",t.direct],[b.lien==="indirect",t.indirect]]},
+    {t:"crit",c:!!(b.cap||b.vote),text:t.c1},
+    {t:"bul",text:t.c1a,v:b.cap?pct(b.capPct):""},
+    {t:"bul",text:t.c1b,v:b.vote?pct(b.votePct):""},
+    {t:"crit",c:!!b.c2,text:t.c2},
+    {t:"crit",c:!!b.c3,text:t.c3},
+    {t:"field",l:t.dateBe,v:fmtD(b.dateDevenu)},
+    {t:"field",l:t.docs,v:docs},
+    {t:"q",text:t.autre,items:[[nb>1,t.oui],[nb<=1,t.non]],b:true},
+    {t:"p",text:t.autreNote,small:true},
+    {t:"p",text:t.engag,b:true},
+    {t:"field",l:t.dateDecl,v:fmtD(d.dateDeclaration),narrow:true},
+    {t:"sign",text:t.sign},
+    {t:"notice",text:t.notice}];
+  return[p1,p2];
+}
+
+/* ---------- Rendu HTML d'une page (aperçu, impression, PDF) ---------- */
+const PAGE_CSS=`.pg{width:794px;height:1123px;box-sizing:border-box;padding:38px 56px 34px;background:#fff;color:#000;font-family:Arial,"Segoe UI",Tahoma,"Noto Sans Arabic","DejaVu Sans",sans-serif;font-size:13px;line-height:1.42;position:relative;overflow:hidden;text-align:left}
+.pg[dir=rtl]{font-family:Arial,"Segoe UI",Tahoma,"Traditional Arabic","Noto Naskh Arabic","DejaVu Sans",sans-serif;font-size:14px;text-align:right}
+.pg *{box-sizing:border-box}
+.pg .hdr{text-align:center;font-weight:bold;margin-bottom:6px}
+.pg .ttl{display:table;margin:10px auto 8px;border:1.6px solid #000;padding:4px 22px;font-weight:bold;font-size:1.15em}
+.pg .chks{display:flex;justify-content:space-around;margin:6px 0 4px}
+.pg .cb{display:inline-block;width:13px;height:13px;border:1.4px solid #000;vertical-align:-2px;text-align:center;font-size:11px;line-height:11px;font-weight:bold;font-family:Arial,sans-serif;margin:0 6px}
+.pg .sec{display:flex;align-items:center;gap:8px;font-weight:bold;margin:9px 0 4px;white-space:nowrap}
+.pg .sec:before,.pg .sec:after{content:"";flex:1;border-top:1.3px dashed #000}
+.pg .f{display:flex;align-items:baseline;margin:2.5px 0;min-width:0}
+.pg .f .l{white-space:nowrap;flex:none}
+.pg .f .v{flex:1;min-width:30px;border-bottom:1px dotted #000;padding:0 6px;font-weight:bold;min-height:1.25em;overflow-wrap:anywhere}
+.pg .f.nar{max-width:62%}
+.pg .row{display:flex;gap:14px}.pg .row>.f{flex:1 1 0}
+.pg .p{margin:5px 0;text-align:justify}.pg .p.b{font-weight:bold}.pg .p.s{font-size:.93em}
+.pg .crit{display:flex;gap:4px;margin:6px 0;text-align:justify}.pg .crit .cb{flex:none;margin-top:2px}
+.pg .bul{margin:3px 0;padding-inline-start:26px;display:flex;align-items:baseline}.pg .bul .v{flex:none;min-width:90px;border-bottom:1px dotted #000;font-weight:bold;padding:0 6px;margin-inline-start:6px;min-height:1.2em}
+.pg .q{margin:6px 0}.pg .q.b{font-weight:bold}.pg .q .o{white-space:nowrap;margin-inline-start:10px;font-weight:normal}
+.pg .sign{margin-top:8px;font-weight:bold;height:70px;text-align:right}.pg[dir=rtl] .sign{text-align:right}
+.pg .ntc{position:absolute;left:56px;right:56px;bottom:30px;border:1.6px solid #000;padding:6px 10px;font-weight:bold;font-size:.88em;text-align:justify;line-height:1.35}`;
+function cb(c){return `<span class="cb">${c?"X":""}</span>`}
+const vH=v=>!v?"&#8203;":hasAr(v)?esc(v):`<span dir="ltr" style="unicode-bidi:isolate">${esc(v)}</span>`;
+function fieldH(f,narrow){return `<div class="f${narrow?" nar":""}"><span class="l">${esc(f.l)} :</span><span class="v">${vH(f.v)}</span></div>`}
+function pageHTML(blocks,lang){
+  let h="";
+  for(const k of blocks){
+    switch(k.t){
+      case"hdr":h+=`<div class="hdr">${k.lines.map(x=>`<div>${esc(x)}</div>`).join("")}</div>`;break;
+      case"field":h+=fieldH(k,k.narrow);break;
+      case"pair":h+=`<div class="row">${fieldH(k.a)}${fieldH(k.b)}</div>`;break;
+      case"title":h+=`<div class="ttl">${esc(k.text)}${k.sub?" "+esc(k.sub):""}</div>`;break;
+      case"checks":h+=`<div class="chks">${k.items.map(([c,l])=>`<span>${cb(c)}${esc(l)}</span>`).join("")}</div>`;break;
+      case"sec":h+=`<div class="sec">${esc(k.text)}</div>`;break;
+      case"p":h+=`<div class="p${k.b?" b":""}${k.small?" s":""}">${esc(k.text)}</div>`;break;
+      case"q":h+=`<div class="q${k.b?" b":""}">${esc(k.text)}${k.items.map(([c,l])=>`<span class="o">${cb(c)}${esc(l)}</span>`).join("")}</div>`;break;
+      case"crit":h+=`<div class="crit">${cb(k.c)}<div>${esc(k.text)}</div></div>`;break;
+      case"bul":h+=`<div class="bul"><span>▪ ${esc(k.text)}</span><span class="v">${vH(k.v)}</span></div>`;break;
+      case"sign":h+=`<div class="sign">${esc(k.text)}</div>`;break;
+      case"notice":h+=`<div class="ntc">${esc(k.text)}</div>`;break;
+    }
+  }
+  return `<div class="pg" dir="${lang==="ar"?"rtl":"ltr"}" lang="${lang}"><style>${PAGE_CSS}</style><div class="body">${h}</div></div>`;
+}
+/* Ajuste la taille de police si le contenu déborde (adresses longues…) */
+function fitPage(pg){
+  const body=pg.querySelector(".body"),ntc=pg.querySelector(".ntc");
+  let fs=parseFloat(getComputedStyle(pg).fontSize);
+  const limit=()=>ntc?ntc.getBoundingClientRect().top-6:pg.getBoundingClientRect().bottom-30;
+  let guard=0;
+  while(body.getBoundingClientRect().bottom>limit()&&fs>8&&guard++<40){fs-=.5;pg.style.fontSize=fs+"px"}
+}
+function formsFor(d,lang,only){const out=[];d.be.forEach((_,i)=>{if(only==null||only===i)out.push(...buildForm(d,i,lang))});if(!d.be.length)out.push(...buildForm(d,0,lang));return out}
+
+/* =====================================================================
+   5. GÉNÉRATEURS : ZIP, DOCX, PDF (sans dépendance externe)
+   ===================================================================== */
+const enc=new TextEncoder();
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(u){let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
+function makeZip(files){ // files: [{name, data:Uint8Array|string}]
+  const now=new Date(),dt=((now.getHours()<<11)|(now.getMinutes()<<5)|(now.getSeconds()>>1))&0xFFFF,dd=(((now.getFullYear()-1980)<<9)|((now.getMonth()+1)<<5)|now.getDate())&0xFFFF;
+  const parts=[],cent=[];let off=0;
+  for(const f of files){
+    const data=typeof f.data==="string"?enc.encode(f.data):f.data,name=enc.encode(f.name),crc=crc32(data);
+    const h=new DataView(new ArrayBuffer(30));
+    h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);h.setUint16(10,dt,true);h.setUint16(12,dd,true);
+    h.setUint32(14,crc,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);h.setUint16(26,name.length,true);h.setUint16(28,0,true);
+    parts.push(new Uint8Array(h.buffer),name,data);
+    const c=new DataView(new ArrayBuffer(46));
+    c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(10,0,true);c.setUint16(12,dt,true);c.setUint16(14,dd,true);
+    c.setUint32(16,crc,true);c.setUint32(20,data.length,true);c.setUint32(24,data.length,true);c.setUint16(28,name.length,true);c.setUint32(42,off,true);
+    cent.push(new Uint8Array(c.buffer),name);
+    off+=30+name.length+data.length;
+  }
+  const cdSize=cent.reduce((a,b)=>a+b.length,0),e=new DataView(new ArrayBuffer(22));
+  e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cdSize,true);e.setUint32(16,off,true);
+  return new Blob([...parts,...cent,new Uint8Array(e.buffer)],{type:"application/zip"});
+}
+
+/* ---------- DOCX (Word) ---------- */
+const xe=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,"");
+function docxBlocks(pages,lang){
+  const AR=lang==="ar",SZ=AR?22:20,TW=9864;
+  let pb=false,x="";
+  const run=(text,o={})=>{
+    if(text==null||text==="")return"";
+    const sym=o.sym,sz=o.sz||SZ,rtl=hasAr(text);
+    if(AR&&o.u&&!rtl&&/[0-9A-Za-z]/.test(text))text="\u202A"+text+"\u202C";
+    let rp="";
+    if(sym)rp+=`<w:rFonts w:ascii="Segoe UI Symbol" w:hAnsi="Segoe UI Symbol" w:cs="Segoe UI Symbol" w:eastAsia="MS Gothic"/>`;
+    if(o.b)rp+="<w:b/><w:bCs/>";
+    if(o.u)rp+=`<w:u w:val="dotted"/>`;
+    rp+=`<w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/>`;
+    if(rtl)rp+="<w:rtl/>";
+    return `<w:r><w:rPr>${rp}</w:rPr><w:t xml:space="preserve">${xe(text)}</w:t></w:r>`;
+  };
+  const para=(runs,o={})=>{
+    let pp="";
+    if(pb){pp+="<w:pageBreakBefore/>";pb=false}
+    if(o.keep)pp+="<w:keepNext/>";
+    if(o.box)pp+=`<w:pBdr><w:top w:val="single" w:sz="10" w:space="3" w:color="000000"/><w:left w:val="single" w:sz="10" w:space="4" w:color="000000"/><w:bottom w:val="single" w:sz="10" w:space="3" w:color="000000"/><w:right w:val="single" w:sz="10" w:space="4" w:color="000000"/></w:pBdr>`;
+    pp+=`<w:spacing w:before="${o.before||0}" w:after="${o.after==null?50:o.after}" w:line="${o.line||250}" w:lineRule="auto"/>`;
+    if(o.ind)pp+=`<w:ind w:left="${o.ind}" w:right="${o.indR||0}"/>`;
+    if(AR)pp+="<w:bidi/>";
+    if(o.jc)pp+=`<w:jc w:val="${o.jc}"/>`;
+    else if(!AR&&o.right)pp+=`<w:jc w:val="right"/>`;
+    return `<w:p><w:pPr>${pp}</w:pPr>${runs}</w:p>`;
+  };
+  const DOTS="…………………………………";
+  const fld=(l,v)=>run(l+" : ")+(v?run(" "+v+" ",{b:true,u:true}):run(DOTS));
+  const box=c=>run(c?"☒":"☐",{sym:true,sz:SZ+4});
+  const cell=(inner,w)=>`<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/></w:tcPr>${inner}</w:tc>`;
+  for(let pi=0;pi<pages.length;pi++){
+    if(pi>0)pb=true;
+    for(const k of pages[pi]){
+      switch(k.t){
+        case"hdr":k.lines.forEach((l,i)=>x+=para(run(l,{b:true,sz:SZ+2}),{jc:"center",after:i===k.lines.length-1?120:20}));break;
+        case"field":x+=para(fld(k.l,k.v),{after:60});break;
+        case"pair":{
+          const w=TW/2|0;
+          const pa=para(fld(k.a.l,k.a.v),{after:60}),pbb=para(fld(k.b.l,k.b.v),{after:60});
+          x+=`<w:tbl><w:tblPr>${AR?"<w:bidiVisual/>":""}<w:tblW w:w="${TW}" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="0" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid><w:gridCol w:w="${w}"/><w:gridCol w:w="${w}"/></w:tblGrid><w:tr>${cell(pa,w)}${cell(pbb,w)}</w:tr></w:tbl>`;
+          break;}
+        case"title":x+=para(run(k.text+(k.sub?" "+k.sub:""),{b:true,sz:SZ+6}),{jc:"center",box:true,ind:1900,indR:1900,before:120,after:160});break;
+        case"checks":x+=para(k.items.map(([c,l],i)=>(i?run("            "):"")+box(c)+run(" "+l)).join(""),{jc:"center",after:120});break;
+        case"sec":x+=para(run("-------------------- "+k.text+" --------------------",{b:true}),{jc:"center",before:120,after:80,keep:true});break;
+        case"p":x+=para(run(k.text,{b:k.b,sz:k.small?SZ-2:SZ}),{jc:"both",after:80});break;
+        case"q":x+=para(run(k.text,{b:k.b})+k.items.map(([c,l])=>run("   ")+box(c)+run(" "+l)).join(""),{after:80});break;
+        case"crit":x+=para(box(k.c)+run(" "+k.text),{jc:"both",after:80});break;
+        case"bul":x+=para(run("▪ "+k.text+" ")+(k.v?run(" "+k.v+" ",{b:true,u:true}):run("……………")),{ind:AR?0:400,indR:AR?400:0,after:50});break;
+        case"sign":x+=para(run(k.text,{b:true}),{right:true,before:120,after:900});break;
+        case"notice":x+=para(run(k.text,{b:true,sz:SZ-2}),{box:true,jc:"both",before:200});break;
+      }
+    }
+  }
+  return x;
+}
+function makeDocx(pages,lang,title){
+  const body=docxBlocks(pages,lang);
+  const doc=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="794" w:right="1021" w:bottom="737" w:left="1021" w:header="0" w:footer="0" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+  const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial" w:eastAsia="Arial"/><w:sz w:val="20"/><w:szCs w:val="22"/><w:lang w:val="fr-FR" w:bidi="ar-DZ"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style><w:style w:type="table" w:default="1" w:styleId="TableNormal"><w:name w:val="Normal Table"/><w:tblPr><w:tblInd w:w="0" w:type="dxa"/><w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="108" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="108" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style></w:styles>`;
+  const ct=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.core-properties+xml"/></Types>`;
+  const rels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>`;
+  const drels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
+  const iso=new Date().toISOString().replace(/\.\d+Z$/,"Z");
+  const core=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>${xe(title)}</dc:title><dc:creator>${xe(DB.settings.cabinet||"Déclarations BE")}</dc:creator><dcterms:created xsi:type="dcterms:W3CDTF">${iso}</dcterms:created></cp:coreProperties>`;
+  return makeZip([{name:"[Content_Types].xml",data:ct},{name:"_rels/.rels",data:rels},{name:"word/document.xml",data:doc},{name:"word/_rels/document.xml.rels",data:drels},{name:"word/styles.xml",data:styles},{name:"docProps/core.xml",data:core}]);
+}
+
+/* ---------- PDF : rendu fidèle par le navigateur (arabe correct) ---------- */
+let PDF_OK=null;
+async function rasterPage(pageEl,scale){
+  const W=794,H=1123,xml=new XMLSerializer().serializeToString(pageEl);
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W*scale}" height="${H*scale}" viewBox="0 0 ${W} ${H}"><foreignObject x="0" y="0" width="${W}" height="${H}">${xml}</foreignObject></svg>`;
+  const img=new Image();
+  img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);
+  await new Promise((ok,ko)=>{img.onload=ok;img.onerror=()=>ko(new Error("rendu SVG impossible"))});
+  const c=document.createElement("canvas");c.width=W*scale;c.height=H*scale;
+  const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);
+  const blob=await new Promise((ok,ko)=>{try{c.toBlob(b=>b?ok(b):ko(new Error("toBlob")),"image/jpeg",0.9)}catch(e){ko(e)}});
+  return{bytes:new Uint8Array(await blob.arrayBuffer()),w:c.width,h:c.height};
+}
+function makePdf(imgs,title){
+  const chunks=[],offs=[];let len=0;
+  const push=x=>{const u=typeof x==="string"?enc.encode(x):x;chunks.push(u);len+=u.length};
+  const obj=(n,body)=>{offs[n]=len;push(`${n} 0 obj\n`);body();push("\nendobj\n")};
+  push("%PDF-1.4\n%\xE2\xE3\xCF\xD3\n");
+  const n=imgs.length,kids=[];for(let i=0;i<n;i++)kids.push(`${3+i*3} 0 R`);
+  obj(1,()=>push("<< /Type /Catalog /Pages 2 0 R >>"));
+  obj(2,()=>push(`<< /Type /Pages /Count ${n} /Kids [${kids.join(" ")}] >>`));
+  imgs.forEach((im,i)=>{
+    const p=3+i*3,ix=p+1,cs=p+2;
+    obj(p,()=>push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im${i} ${ix} 0 R >> >> /Contents ${cs} 0 R >>`));
+    obj(ix,()=>{push(`<< /Type /XObject /Subtype /Image /Width ${im.w} /Height ${im.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.bytes.length} >>\nstream\n`);push(im.bytes);push("\nendstream")});
+    const content=`q 595.28 0 0 841.89 0 0 cm /Im${i} Do Q`;
+    obj(cs,()=>push(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`));
+  });
+  const infoN=3+n*3;
+  const t=Array.from(title||"").map(c=>c.charCodeAt(0)).map(c=>c.toString(16).padStart(4,"0")).join("");
+  obj(infoN,()=>push(`<< /Title <FEFF${t}> /Producer (Declarations BE) >>`));
+  const xref=len;let x=`xref\n0 ${infoN+1}\n0000000000 65535 f \n`;
+  for(let i=1;i<=infoN;i++)x+=String(offs[i]).padStart(10,"0")+" 00000 n \n";
+  push(x+`trailer\n<< /Size ${infoN+1} /Root 1 0 R /Info ${infoN} 0 R >>\nstartxref\n${xref}\n%%EOF`);
+  return new Blob(chunks,{type:"application/pdf"});
+}
+async function pdfFor(pages,lang,title){
+  const host=$("#render"),imgs=[];
+  for(const blocks of pages){
+    host.innerHTML=pageHTML(blocks,lang);
+    const pg=host.firstElementChild;fitPage(pg);
+    imgs.push(await rasterPage(pg,2));
+    await new Promise(r=>setTimeout(r,0));
+  }
+  host.innerHTML="";
+  return makePdf(imgs,title);
+}
+async function testPdf(){
+  if(PDF_OK!==null)return PDF_OK;
+  try{const host=$("#render");host.innerHTML=`<div class="pg" style="width:794px;height:1123px;background:#fff">test اختبار</div>`;await rasterPage(host.firstElementChild,0.2);PDF_OK=true}catch(e){console.warn(e);PDF_OK=false}
+  $("#render").innerHTML="";return PDF_OK;
+}
+
+/* ---------- Noms de fichiers / dossiers ---------- */
+function slug(s,max=60){return String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^\w\u0600-\u06ff.-]+/g,"_").replace(/_+/g,"_").replace(/^[_.]+|[_.]+$/g,"").slice(0,max)||"sans_nom"}
+function applyPattern(pat,d,extra){
+  const map={societe:slug(d.raison||d.raisonAr,50),rc:slug(d.rc,30),annee:String(DB.settings.annee||""),wilaya:slug(d.wilaya,25),cabinet:slug(DB.settings.cabinet,30),...extra};
+  return pat.replace(/\{(\w+)\}/g,(m,k)=>map[k]!=null?map[k]:"").replace(/_+/g,"_").replace(/^_+|_+$/g,"")||"fichier";
+}
+function download(blob,name){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),15000)}
+
+/* Génère tous les fichiers d'un dossier selon les options */
+async function filesForDossier(d,opt){
+  const out=[],langs=[];
+  if(opt.wordFr||opt.pdfFr)langs.push("fr");
+  if(opt.wordAr||opt.pdfAr)langs.push("ar");
+  const units=opt.perBe&&d.be.length>1?d.be.map((b,i)=>({i,tag:"BE"+(i+1)+"_"+slug(pName(P(b.personId)),30)})):[{i:null,tag:""}];
+  for(const u of units)for(const lang of langs){
+    const pages=formsFor(d,lang,u.i);
+    const base=applyPattern(DB.settings.filePattern,d,{langue:lang.toUpperCase(),be:u.tag})+(u.tag&&!/\{be\}/.test(DB.settings.filePattern)?"_"+u.tag:"");
+    const title=`${T[lang].title} — ${d.raison||d.raisonAr}`;
+    if(opt["word"+(lang==="fr"?"Fr":"Ar")])out.push({name:base+".docx",blob:makeDocx(pages,lang,title)});
+    if(opt["pdf"+(lang==="fr"?"Fr":"Ar")])out.push({name:base+".pdf",blob:await pdfFor(pages,lang,title)});
+  }
+  return out;
+}
+
+/* =====================================================================
+   6. INTERFACE
+   ===================================================================== */
+let TAB="dossiers",QUERY="",PQUERY="";const SEL=new Set();
+$("#tabs").addEventListener("click",e=>{const b=e.target.closest("button[data-tab]");if(!b)return;TAB=b.dataset.tab;$$("#tabs button").forEach(x=>x.classList.toggle("on",x===b));render()});
+$("#btnExportAll").onclick=()=>openExport(Object.keys(DB.dossiers));
+
+function refreshLists(){
+  const ps=Object.values(DB.persons).sort((a,b)=>pName(a).localeCompare(pName(b)));
+  $("#dl-persons").innerHTML=ps.map(p=>`<option value="${esc(pLabel(p))}">`).join("");
+  $("#dl-nat").innerHTML=NATS.map(n=>`<option value="${esc(n[0])}">`).join("");
+  $("#dl-wil").innerHTML=WILAYAS.map((w,i)=>`<option value="${esc(w[0])}">${String(i+1).padStart(2,"0")}</option>`).join("");
+  const lieux=new Set(WILAYAS.map(w=>w[0]));Object.values(DB.persons).forEach(p=>["lieuNaiss","cniLieu","passLieu"].forEach(f=>p[f]&&lieux.add(p[f])));
+  $("#dl-lieu").innerHTML=[...lieux].sort().map(l=>`<option value="${esc(l)}">`).join("");
+  const q=new Set(QUALS.map(x=>x[0]));Object.values(DB.dossiers).forEach(d=>d.qualite&&q.add(d.qualite));
+  $("#dl-qual").innerHTML=[...q].map(l=>`<option value="${esc(l)}">`).join("");
+  const dc=new Set(DOCS.map(x=>x[0]));Object.values(DB.dossiers).forEach(d=>{d.documents&&dc.add(d.documents);d.be.forEach(b=>b.documents&&dc.add(b.documents))});
+  $("#dl-docs").innerHTML=[...dc].map(l=>`<option value="${esc(l)}">`).join("");
+  $("#cntD").textContent=Object.keys(DB.dossiers).length;$("#cntP").textContent=ps.length;
+}
+function render(){
+  refreshLists();
+  const m=$("#main");
+  if(TAB==="dossiers")m.innerHTML=viewDossiers();
+  else if(TAB==="personnes")m.innerHTML=viewPersons();
+  else if(TAB==="parametres")m.innerHTML=viewSettings();
+  else m.innerHTML=viewHelp();
+  bindView();
+}
+function statusBadge(r){
+  if(r.e.length)return `<span class="badge b-err" title="${esc(r.e.concat(r.w).join("\n"))}">${r.e.length} erreur${r.e.length>1?"s":""}</span>`;
+  if(r.w.length)return `<span class="badge b-warn" title="${esc(r.w.join("\n"))}">${r.w.length} à vérifier</span>`;
+  return `<span class="badge b-ok">Complet</span>`;
+}
+function viewDossiers(){
+  const all=Object.values(DB.dossiers).sort((a,b)=>(a.raison||a.raisonAr).localeCompare(b.raison||b.raisonAr));
+  const q=norm(QUERY);
+  const list=q?all.filter(d=>norm([d.raison,d.raisonAr,d.rc,d.wilaya,pName(P(d.declarantId)),...d.be.map(b=>pName(P(b.personId)))].join(" ")).includes(q)):all;
+  [...SEL].forEach(id=>{if(!DB.dossiers[id])SEL.delete(id)});
+  const bk=DB.settings.lastBackup,old=!bk||(Date.now()-bk)>7*864e5;
+  let h=`<div class="bar"><input class="search" id="q" placeholder="Rechercher : société, RC, personne…" value="${esc(QUERY)}"><span class="grow"></span>
+  <button class="primary" id="addD">+ Nouveau dossier</button></div>`;
+  if(all.length&&old)h+=`<div class="warnbox" style="margin-bottom:12px">Les données ne sont conservées que dans ce navigateur. ${bk?"Dernière sauvegarde : "+new Date(bk).toLocaleDateString("fr-FR")+".":"Aucune sauvegarde pour l'instant."} <button class="link" id="bkNow">Sauvegarder maintenant</button></div>`;
+  if(SEL.size)h+=`<div class="card" style="padding:10px 14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>${SEL.size} sélectionné(s)</b><span class="grow" style="flex:1"></span>
+    <button class="sm" id="bulkEdit">Modifier en lot…</button><button class="sm primary" id="bulkExp">⇩ Exporter la sélection</button><button class="sm danger" id="bulkDel">Supprimer</button><button class="sm" id="bulkNone">Désélectionner</button></div>`;
+  if(!all.length)return h+`<div class="empty"><b>Aucun dossier pour l'instant</b>Commencez par saisir les personnes (gérants, associés) une seule fois dans l'onglet « Personnes », puis créez un dossier par société.<br><br><button class="primary" id="addD2">+ Nouveau dossier</button> <button id="demo">Charger un exemple</button></div>`;
+  h+=`<table class="list"><thead><tr><th style="width:30px"><input type="checkbox" id="selAll" ${list.length&&list.every(d=>SEL.has(d.id))?"checked":""}></th><th>Société</th><th>RC</th><th>Déclarant</th><th>Bénéficiaires</th><th>Date décl.</th><th>État</th><th></th></tr></thead><tbody>`;
+  for(const d of list){
+    const r=checkDossier(d);
+    h+=`<tr data-id="${d.id}"><td><input type="checkbox" class="sel" ${SEL.has(d.id)?"checked":""}></td>
+    <td><b>${esc(d.raison||"—")}</b>${d.raisonAr?`<div class="sub ar">${esc(d.raisonAr)}</div>`:""}<div class="sub">${esc(d.wilaya||"")}</div></td>
+    <td>${esc(d.rc)}</td><td>${esc(pName(P(d.declarantId))||"—")}<div class="sub">${esc(d.qualite||"")}</div></td>
+    <td>${d.be.map(b=>esc(pName(P(b.personId))||"?")+(b.cap&&b.capPct?` <span class="sub">${esc(pct(b.capPct))}</span>`:"")).join("<br>")||"—"}</td>
+    <td>${fmtD(d.dateDeclaration)}</td><td>${statusBadge(r)}</td>
+    <td class="act"><button class="sm" data-a="edit">Modifier</button> <button class="sm" data-a="prev">Aperçu</button> <button class="sm" data-a="exp">⇩</button> <button class="sm" data-a="dup" title="Dupliquer">⧉</button> <button class="sm danger" data-a="del" title="Supprimer">✕</button></td></tr>`;
+  }
+  return h+`</tbody></table><p class="hint">${list.length} dossier(s). Survolez l'état pour voir le détail des points à vérifier.</p>`;
+}
+function viewPersons(){
+  const all=Object.values(DB.persons).sort((a,b)=>pName(a).localeCompare(pName(b)));
+  const q=norm(PQUERY),list=q?all.filter(p=>norm([p.nom,p.prenom,p.nomAr,p.prenomAr,p.nin,p.cniNum,p.passNum].join(" ")).includes(q)):all;
+  let h=`<div class="bar"><input class="search" id="pq" placeholder="Rechercher : nom, NIN, n° de pièce…" value="${esc(PQUERY)}"><span class="grow"></span><button class="primary" id="addP">+ Nouvelle personne</button></div>
+  <p class="hint tip" style="margin:0 0 12px">Chaque personne (gérant, associé, actionnaire) est saisie <b>une seule fois</b> puis choisie dans les dossiers comme déclarant ou bénéficiaire. Une correction ici (nouvelle CNI, nouvelle adresse) est reprise automatiquement dans tous ses dossiers.</p>`;
+  if(!all.length)return h+`<div class="empty"><b>Aucune personne enregistrée</b>Ajoutez les gérants et associés de vos clients.</div>`;
+  h+=`<table class="list"><thead><tr><th>Nom</th><th>الاسم</th><th>NIN / pièce</th><th>Nationalité</th><th>Expiration pièce</th><th>Dossiers</th><th></th></tr></thead><tbody>`;
+  const t=today();
+  for(const p of list){
+    const exp=isAlg(p)?p.cniExp:(p.passExp||p.cniExp),n=usage(p.id);
+    h+=`<tr data-id="${p.id}"><td><b>${esc(pName(p))}</b><div class="sub">${fmtD(p.dateNaiss)}</div></td><td class="ar">${esc([p.prenomAr,p.nomAr].filter(Boolean).join(" "))}</td>
+    <td>${esc(p.nin||"")}<div class="sub">${esc(p.cniNum?"CNI "+p.cniNum:p.passNum?"Pass. "+p.passNum:"")}</div></td><td>${esc(p.nationalite)}</td>
+    <td>${exp?(exp<t?`<span class="badge b-err">${fmtD(exp)}</span>`:fmtD(exp)):"—"}</td><td>${n}</td>
+    <td class="act"><button class="sm" data-a="pedit">Modifier</button> <button class="sm danger" data-a="pdel" ${n?"disabled title='Utilisée dans des dossiers'":""}>✕</button></td></tr>`;
+  }
+  return h+"</tbody></table>";
+}
+function viewSettings(){
+  const s=DB.settings;
+  const size=new Blob([localStorage.getItem(LS_KEY)||""]).size;
+  return `<div class="card"><h3>Valeurs par défaut des nouveaux dossiers</h3>
+  <p class="hint tip" style="margin:0 0 12px">Ces valeurs pré-remplissent chaque nouveau dossier : vous ne saisissez que ce qui change. Le bouton « Appliquer à tous » met à jour en une fois les dossiers existants, utile pour la campagne annuelle.</p>
+  <div class="grid">
+   <label class="fld"><span>Cabinet (auteur des fichiers)</span><input data-s="cabinet" value="${esc(s.cabinet)}"></label>
+   <label class="fld"><span>Année de la campagne (utilisée dans les noms de fichiers)</span><input data-s="annee" type="number" value="${esc(s.annee)}"></label>
+   <div class="fld"><span>Date de la déclaration</span><div class="picker"><input data-s="dateDeclaration" type="date" value="${esc(s.dateDeclaration)}"><button class="sm" data-apply="dateDeclaration">Appliquer à tous</button></div></div>
+   <div class="fld"><span>Case cochée en tête du formulaire</span><div class="picker"><select data-s="typeOp">${typeOpOptions(s.typeOp)}</select><button class="sm" data-apply="typeOp">Appliquer à tous</button></div></div>
+   <div class="fld"><span>Wilaya (antenne locale CNRC)</span><div class="pairfr"><input data-s="wilaya" data-sar="wilayaAr" list="dl-wil" value="${esc(s.wilaya)}"><input class="ar" dir="rtl" data-s="wilayaAr" value="${esc(s.wilayaAr)}"></div></div>
+   <div class="fld"><span>Qualité habituelle du déclarant</span><div class="pairfr"><input data-s="qualite" data-sar="qualiteAr" list="dl-qual" value="${esc(s.qualite)}"><input class="ar" dir="rtl" data-s="qualiteAr" value="${esc(s.qualiteAr)}"></div></div>
+   <div class="fld full"><span>Documents présentés</span><div class="pairfr"><input data-s="documents" data-sar="documentsAr" list="dl-docs" value="${esc(s.documents)}"><input class="ar" dir="rtl" data-s="documentsAr" value="${esc(s.documentsAr)}"></div><button class="sm" style="align-self:flex-start;margin-top:4px" data-apply="documents">Appliquer à tous</button></div>
+  </div></div>
+  <div class="card"><h3>Noms des dossiers et fichiers exportés</h3>
+  <div class="grid"><label class="fld"><span>Dossier (un par société)</span><input data-s="folderPattern" value="${esc(s.folderPattern)}"></label>
+  <label class="fld"><span>Fichier</span><input data-s="filePattern" value="${esc(s.filePattern)}"></label></div>
+  <p class="hint">Balises disponibles : <span class="kbd">{societe}</span> <span class="kbd">{rc}</span> <span class="kbd">{annee}</span> <span class="kbd">{wilaya}</span> <span class="kbd">{langue}</span> <span class="kbd">{be}</span> <span class="kbd">{cabinet}</span>. Exemple : <b>${esc(applyPattern(s.folderPattern,{raison:"SARL Alpha Négoce",rc:"16/00-1234567B23",wilaya:"Alger"},{}))}/${esc(applyPattern(s.filePattern,{raison:"SARL Alpha Négoce",rc:"16/00-1234567B23",wilaya:"Alger"},{langue:"FR",be:""}))}.docx</b></p></div>
+  <div class="card"><h3>En-tête officiel du formulaire</h3><p class="hint" style="margin-top:0">À adapter si l'intitulé du ministère change (une ligne par ligne d'en-tête).</p>
+  <div class="grid"><label class="fld"><span>Français</span><textarea data-s="headerFr" rows="3">${esc(s.headerFr)}</textarea></label><label class="fld"><span>Arabe</span><textarea class="ar" dir="rtl" data-s="headerAr" rows="3">${esc(s.headerAr)}</textarea></label></div>
+  <button class="sm" id="resetHdr" style="margin-top:8px">Rétablir l'en-tête du modèle</button></div>
+  <div class="card"><h3>Sauvegarde et transfert</h3>
+  <p class="hint" style="margin-top:0">Stockage local utilisé : ${(size/1024).toFixed(1)} Ko. Les données restent dans ce navigateur (aucun envoi sur Internet). Sauvegardez régulièrement le fichier .json, il permet aussi de passer les données sur un autre poste.</p>
+  <div class="bar"><button class="primary" id="bk">⇩ Sauvegarder (.json)</button><button id="rs">⇧ Restaurer / fusionner…</button><input type="file" id="rsf" accept=".json,application/json" hidden>
+  <span class="grow"></span><button class="danger" id="wipe">Tout effacer</button></div>
+  <p class="hint">Traductions apprises (FR → AR) : ${Object.keys(s.learned).length}. <button class="link" id="clrLearn">Vider</button></p></div>`;
+}
+function typeOpOptions(v){return [["","Aucune case (mise à jour / confirmation annuelle)"],["immat","Immatriculation au RC"],["modif","Modification du RC"]].map(([k,l])=>`<option value="${k}" ${v===k?"selected":""}>${l}</option>`).join("")}
+function viewHelp(){
+  return `<div class="card help"><h3 style="margin-top:0">Méthode de travail conseillée</h3><ol>
+  <li><b>Paramètres</b> : réglez une fois la wilaya, la date de déclaration, la qualité habituelle du déclarant et les documents présentés. Ils pré-remplissent chaque nouveau dossier.</li>
+  <li><b>Personnes</b> : saisissez chaque gérant / associé une seule fois (nom en français et en arabe, NIN, pièce d'identité). Une même personne peut être déclarant dans un dossier et bénéficiaire dans dix autres.</li>
+  <li><b>Dossiers</b> : un dossier par société. Choisissez le déclarant et les bénéficiaires dans la liste (frappe de quelques lettres), cochez les critères, indiquez les pourcentages.</li>
+  <li><b>Exporter</b> : un clic sur « Exporter tous les dossiers » produit un fichier .zip contenant un dossier par société, avec les formulaires Word et PDF en français et en arabe.</li>
+  <li><b>Campagne suivante</b> : changez l'année et la date dans Paramètres, cliquez « Appliquer à tous », corrigez seulement ce qui a changé (cession de parts, renouvellement de CNI…), puis réexportez.</li></ol>
+  <h3>Gains de saisie intégrés</h3><ul>
+  <li>Répertoire de personnes partagé entre tous les dossiers, avec contrôle des pièces expirées.</li>
+  <li>Traduction automatique des valeurs courantes (wilayas, nationalités, qualités, documents) et apprentissage des traductions que vous saisissez.</li>
+  <li>Bouton « Le déclarant est aussi bénéficiaire », duplication de dossier, modification en lot de plusieurs dossiers.</li>
+  <li>Un formulaire par bénéficiaire (comme l'exige le modèle), numéroté (1/2, 2/2) ; la case « autre bénéficiaire » est cochée automatiquement.</li></ul>
+  <h3>Rappel réglementaire (à vérifier sur les textes officiels)</h3><ul>
+  <li>Selon un résumé publié par un cabinet de conseil, le décret exécutif n° 26-163 du 20 avril 2026 (JO n° 32 du 4 mai 2026) prévoit une déclaration dans les 30 jours après une création ou une modification, et une confirmation annuelle avant le 31 décembre. Vérifiez ces délais dans le Journal officiel.</li>
+  <li>Un formulaire distinct est rempli pour chaque bénéficiaire effectif. La déclaration se dépose à l'antenne CNRC de la wilaya du siège ou en ligne sur <b>sidjilcom.cnrc.dz</b>.</li>
+  <li>Défaut ou retard de déclaration : sanctions pénales prévues par la loi 05-01 modifiée par la loi 25-10 de 2025.</li></ul>
+  <h3>À savoir</h3><ul>
+  <li>Les PDF sont produits par le navigateur (arabe parfaitement rendu) sous forme d'image haute définition, prêts à imprimer et signer. Pour un PDF à texte sélectionnable, utilisez « Imprimer » dans l'aperçu puis « Enregistrer en PDF ».</li>
+  <li>Navigateurs recommandés : Chrome, Edge ou Firefox récents. L'export PDF groupé peut ne pas fonctionner sous Safari ; l'export Word fonctionne partout.</li>
+  <li>Effacer les données du navigateur efface aussi les dossiers : gardez une sauvegarde .json récente.</li></ul></div>`;
+}
+
+function bindView(){
+  const m=$("#main");
+  const q=$("#q",m);if(q)q.oninput=()=>{QUERY=q.value;const pos=q.selectionStart;render();const n=$("#q");n.focus();n.setSelectionRange(pos,pos)};
+  const pq=$("#pq",m);if(pq)pq.oninput=()=>{PQUERY=pq.value;const pos=pq.selectionStart;render();const n=$("#pq");n.focus();n.setSelectionRange(pos,pos)};
+  ["addD","addD2"].forEach(id=>{const b=$("#"+id,m);if(b)b.onclick=()=>editDossier(null)});
+  const demo=$("#demo",m);if(demo)demo.onclick=loadDemo;
+  const addP=$("#addP",m);if(addP)addP.onclick=()=>editPerson(null,()=>render());
+  const bkNow=$("#bkNow",m);if(bkNow)bkNow.onclick=backup;
+  const selAll=$("#selAll",m);if(selAll)selAll.onchange=()=>{$$("tr[data-id]",m).forEach(tr=>selAll.checked?SEL.add(tr.dataset.id):SEL.delete(tr.dataset.id));render()};
+  $$(".sel",m).forEach(c=>c.onchange=()=>{const id=c.closest("tr").dataset.id;c.checked?SEL.add(id):SEL.delete(id);render()});
+  const be=$("#bulkExp",m);if(be)be.onclick=()=>openExport([...SEL]);
+  const bn=$("#bulkNone",m);if(bn)bn.onclick=()=>{SEL.clear();render()};
+  const bd=$("#bulkDel",m);if(bd)bd.onclick=()=>{if(confirm(`Supprimer ${SEL.size} dossier(s) ? Cette action est définitive.`)){SEL.forEach(id=>delete DB.dossiers[id]);SEL.clear();save();render()}};
+  const bed=$("#bulkEdit",m);if(bed)bed.onclick=bulkEdit;
+  m.onclick=e=>{
+    const b=e.target.closest("button[data-a]");if(!b)return;
+    const id=b.closest("tr").dataset.id,a=b.dataset.a;
+    if(a==="edit")editDossier(id);
+    else if(a==="prev")preview(id);
+    else if(a==="exp")openExport([id]);
+    else if(a==="dup"){const d=clone(DB.dossiers[id]);d.id=uid();d.raison=(d.raison||"")+" (copie)";d.rc="";d.updated=Date.now();DB.dossiers[d.id]=d;save();render();editDossier(d.id)}
+    else if(a==="del"){if(confirm("Supprimer ce dossier ?")){delete DB.dossiers[id];SEL.delete(id);save();render()}}
+    else if(a==="pedit")editPerson(id,()=>render());
+    else if(a==="pdel"){if(confirm("Supprimer cette personne ?")){delete DB.persons[id];save();render()}}
+  };
+  /* paramètres */
+  $$("[data-s]",m).forEach(el=>{
+    el.oninput=()=>{const k=el.dataset.s;DB.settings[k]=el.type==="number"?(parseInt(el.value)||""):el.value;save()};
+    if(el.dataset.sar)el.addEventListener("change",()=>{const tgt=$(`[data-s="${el.dataset.sar}"]`,m);const sg=suggestAr(el.value);if(sg){tgt.value=sg;DB.settings[el.dataset.sar]=sg;save()}});
+  });
+  $$("[data-apply]",m).forEach(b=>b.onclick=()=>{
+    const k=b.dataset.apply,n=Object.keys(DB.dossiers).length;
+    if(!n)return toast("Aucun dossier");
+    if(!confirm(`Appliquer cette valeur aux ${n} dossiers existants ?`))return;
+    for(const d of Object.values(DB.dossiers)){
+      if(k==="documents"){d.documents=DB.settings.documents;d.documentsAr=DB.settings.documentsAr}else d[k]=DB.settings[k];
+      d.updated=Date.now()}
+    save();toast(`${n} dossier(s) mis à jour`);
+  });
+  const rh=$("#resetHdr",m);if(rh)rh.onclick=()=>{DB.settings.headerFr=HEADER_FR.join("\n");DB.settings.headerAr=HEADER_AR.join("\n");save();render()};
+  const bk=$("#bk",m);if(bk)bk.onclick=backup;
+  const rs=$("#rs",m);if(rs)rs.onclick=()=>$("#rsf").click();
+  const rsf=$("#rsf",m);if(rsf)rsf.onchange=()=>restore(rsf.files[0]);
+  const wipe=$("#wipe",m);if(wipe)wipe.onclick=()=>{if(confirm("Effacer TOUTES les données (dossiers, personnes, paramètres) de ce navigateur ?")&&confirm("Confirmez-vous ? Pensez à sauvegarder avant.")){localStorage.removeItem(LS_KEY);DB=load();render()}};
+  const cl=$("#clrLearn",m);if(cl)cl.onclick=()=>{DB.settings.learned={};save();render()};
+}
+
+/* ---------- Modales ---------- */
+function openModal(html,cls){
+  const mb=document.createElement("div");mb.className="mb";mb.innerHTML=`<div class="modal ${cls||""}">${html}</div>`;
+  $("#modals").appendChild(mb);
+  mb.addEventListener("mousedown",e=>{if(e.target===mb)mb._bg=true});
+  mb.addEventListener("click",e=>{if(e.target===mb&&mb._bg&&mb.dataset.soft)closeModal(mb);mb._bg=false});
+  $$(".x,[data-close]",mb).forEach(b=>b.onclick=()=>closeModal(mb));
+  return mb;
+}
+function closeModal(mb){if(mb.onClose&&mb.onClose()===false)return;mb.remove()}
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){const all=$$(".mb");const top=all[all.length-1];if(top)closeModal(top)}});
+
+/* Lie les champs data-k d'une modale à un brouillon */
+function bindDraft(root,draft,onChange){
+  root.addEventListener("input",e=>{
+    const el=e.target;if(!el.dataset||!el.dataset.k)return;
+    let v=el.type==="checkbox"?el.checked:el.value;
+    if(el.dataset.k.endsWith("nin")&&typeof v==="string")v=v.replace(/\s/g,"");
+    setPath(draft,el.dataset.k,v);root._dirty=true;onChange&&onChange(el);
+  });
+  root.addEventListener("change",e=>{
+    const el=e.target;if(!el.dataset||!el.dataset.k)return;
+    if(el.type==="radio"){setPath(draft,el.dataset.k,el.value);root._dirty=true;onChange&&onChange(el)}
+    if(el.dataset.ar){ // proposer la traduction arabe
+      const arK=el.dataset.ar,cur=getPath(draft,arK),sg=suggestAr(el.value);
+      if(sg&&(!cur||el._lastSg===cur)){setPath(draft,arK,sg);const t=root.querySelector(`[data-k="${arK}"]`);if(t)t.value=sg;el._lastSg=sg}
+    }
+  });
+}
+function inp(k,v,o={}){
+  const a=[`data-k="${k}"`,`value="${esc(v==null?"":v)}"`];
+  if(o.type)a.push(`type="${o.type}"`);if(o.list)a.push(`list="${o.list}"`);if(o.ar)a.push(`data-ar="${o.ar}"`);if(o.ph)a.push(`placeholder="${esc(o.ph)}"`);
+  if(o.rtl)a.push(`class="ar" dir="rtl"`);if(o.max)a.push(`maxlength="${o.max}"`);if(o.mode)a.push(`inputmode="${o.mode}"`);
+  return `<input ${a.join(" ")}>`;
+}
+const F=(label,html,cls)=>`<label class="fld ${cls||""}"><span>${label}</span>${html}</label>`;
+const FB=(label,k,o,v,list)=>`<div class="fld ${o.cls||""}"><span>${label}</span><div class="pairfr">${inp(k,v[k],{list,ar:k+"Ar",ph:"Français"})}${inp(k+"Ar",v[k+"Ar"],{rtl:true,ph:"بالعربية"})}</div></div>`;
+
+/* ---------- Édition d'une personne ---------- */
+function editPerson(id,done){
+  const isNew=!id||!DB.persons[id];
+  const p=isNew?newPerson():clone(DB.persons[id]);
+  const n=isNew?0:usage(p.id);
+  const mb=openModal(`<div class="mh"><h2>${isNew?"Nouvelle personne":"Modifier : "+esc(pName(p))}</h2><button class="x">×</button></div>
+  <div class="mbody">
+  ${n>1?`<p class="hint tip" style="margin-top:0">Cette personne figure dans ${n} dossiers : les modifications seront reprises dans chacun.</p>`:""}
+  <fieldset><legend>Identité</legend><div class="grid">
+   ${FB("Nom / اللقب","nom",{},p)}
+   ${FB("Prénom / الاسم","prenom",{},p)}
+   ${F("Date de naissance",inp("dateNaiss",p.dateNaiss,{type:"date"}))}
+   ${FB("Lieu de naissance / مكان الميلاد","lieuNaiss",{},p,"dl-lieu")}
+   ${FB("Nationalité / الجنسية","nationalite",{},p,"dl-nat")}
+   ${F("NIN (18 chiffres, Algériens)",inp("nin",p.nin,{max:22,mode:"numeric"}))}
+   ${FB("Adresse et/ou lieu de résidence / العنوان","adresse",{cls:"full"},p)}
+   ${F("Téléphone",inp("tel",p.tel,{type:"tel"}))}
+   ${F("Email",inp("email",p.email,{type:"email"}))}
+  </div></fieldset>
+  <fieldset><legend>Carte nationale d'identité</legend><div class="grid">
+   ${F("Numéro",inp("cniNum",p.cniNum))}
+   ${FB("Lieu de délivrance / مكان الإصدار","cniLieu",{},p,"dl-lieu")}
+   ${F("Date de délivrance",inp("cniDate",p.cniDate,{type:"date"}))}
+   ${F("Date d'expiration",inp("cniExp",p.cniExp,{type:"date"}))}
+  </div></fieldset>
+  <fieldset><legend>Passeport (étrangers)</legend><div class="grid">
+   ${F("Numéro",inp("passNum",p.passNum))}
+   ${FB("Lieu de délivrance / مكان الإصدار","passLieu",{},p,"dl-lieu")}
+   ${F("Date de délivrance",inp("passDate",p.passDate,{type:"date"}))}
+   ${F("Date d'expiration",inp("passExp",p.passExp,{type:"date"}))}
+  </div></fieldset>
+  <ul class="issues" id="pIss"></ul>
+  </div>
+  <div class="mf"><span class="grow sub">Champs « بالعربية » : laissés vides, l'écriture latine est reprise dans le formulaire arabe.</span><button data-close>Annuler</button><button class="primary" id="pSave">Enregistrer</button></div>`,"");
+  mb.dataset.soft="";
+  const upd=()=>{const r=checkPerson(p);$("#pIss",mb).innerHTML=r.e.map(x=>`<li class="e">${esc(x)}</li>`).join("")+r.w.map(x=>`<li class="w">${esc(x)}</li>`).join("")};
+  bindDraft(mb,p,upd);upd();
+  mb.onClose=()=>!mb._dirty||confirm("Abandonner les modifications ?");
+  $("#pSave",mb).onclick=()=>{
+    if(!p.nom&&!p.nomAr){toast("Le nom est obligatoire");return}
+    // doublon NIN
+    if(p.nin){const dup=Object.values(DB.persons).find(x=>x.id!==p.id&&x.nin===p.nin);if(dup&&!confirm(`Le NIN ${p.nin} existe déjà (${pName(dup)}). Enregistrer quand même ?`))return}
+    PERSON_BI.forEach(f=>learn(p[f],p[f+"Ar"]));
+    DB.persons[p.id]=p;save();mb._dirty=false;mb.remove();refreshLists();done&&done(p.id);toast("Personne enregistrée");
+  };
+  setTimeout(()=>{const f=mb.querySelector('[data-k="nom"]');f&&f.focus()},30);
+}
+
+/* ---------- Édition d'un dossier ---------- */
+function findPersonByLabel(v){v=String(v||"").trim();if(!v)return null;const ps=Object.values(DB.persons);return ps.find(p=>pLabel(p)===v)||ps.find(p=>norm(pName(p))===norm(v))||null}
+function editDossier(id){
+  const isNew=!id||!DB.dossiers[id];
+  const d=isNew?newDossier():clone(DB.dossiers[id]);
+  const mb=openModal(`<div class="mh"><h2 id="dTitle"></h2><button class="x">×</button></div><div class="mbody" id="dBody"></div>
+  <div class="mf"><button id="dPrev">Aperçu</button><span class="grow"></span><button data-close>Annuler</button><button class="primary" id="dSave">Enregistrer</button></div>`,"wide");
+  const body=$("#dBody",mb);
+  const personPicker=(k,pid,label)=>`<div class="fld"><span>${label}</span><div class="picker"><input list="dl-persons" data-pick="${k}" value="${esc(pid&&P(pid)?pLabel(P(pid)):"")}" placeholder="Tapez quelques lettres du nom ou le NIN…"><button class="sm" data-newp="${k}" title="Créer une personne">+ Nouvelle</button>${pid&&P(pid)?`<button class="sm" data-editp="${pid}" title="Modifier cette personne">✎</button>`:""}</div></div>`;
+  function draw(){
+    $("#dTitle",mb).textContent=isNew?"Nouveau dossier":"Dossier : "+(d.raison||d.raisonAr||"");
+    const decId=d.declarantId;
+    let h=`<fieldset><legend>Société</legend><div class="grid">
+      ${FB("Raison sociale / التسمية الاجتماعية","raison",{},d)}
+      ${F("Numéro du registre du commerce",inp("rc",d.rc))}
+      ${FB("Wilaya — antenne locale / الولاية","wilaya",{},d,"dl-wil")}
+      ${FB("Adresse du siège social / عنوان المقر الاجتماعي","siege",{cls:"full"},d)}
+      ${F("Case cochée en tête du formulaire",`<select data-k="typeOp">${typeOpOptions(d.typeOp)}</select>`)}
+      ${F("Date de la déclaration",inp("dateDeclaration",d.dateDeclaration,{type:"date"}))}
+    </div></fieldset>
+    <fieldset><legend>Déclarant</legend><div class="grid">
+      ${personPicker("declarantId",decId,"Personne qui signe la déclaration")}
+      ${FB("Qualité du déclarant / صفة المصرح","qualite",{},d,"dl-qual")}
+    </div></fieldset>
+    <fieldset><legend>Bénéficiaires effectifs (${d.be.length}) — un formulaire par bénéficiaire</legend>`;
+    d.be.forEach((b,i)=>{
+      h+=`<div class="becard" data-i="${i}"><div class="hd"><b>Bénéficiaire ${i+1}</b>
+        ${i>0?`<button class="sm" data-mv="${i}" title="Monter">↑</button>`:""}<button class="sm danger" data-rmbe="${i}">Retirer</button></div>
+        <div class="grid">${personPicker("be."+i+".personId",b.personId,"Personne")}
+        <div class="fld"><span>Associé / actionnaire</span><div class="radios" style="padding-top:6px">
+          <label><input type="radio" name="lien${i}" data-k="be.${i}.lien" value="direct" ${b.lien==="direct"?"checked":""}> Direct</label>
+          <label><input type="radio" name="lien${i}" data-k="be.${i}.lien" value="indirect" ${b.lien==="indirect"?"checked":""}> Indirect</label>
+          <label><input type="radio" name="lien${i}" data-k="be.${i}.lien" value="" ${!b.lien?"checked":""}> Non précisé</label></div></div>
+        <div class="full"><div class="sub" style="margin-bottom:4px">Critères de contrôle</div>
+          <div class="grid"><div class="picker" style="align-items:center"><label class="chk" style="flex:1"><input type="checkbox" data-k="be.${i}.cap" ${b.cap?"checked":""}> (1) ≥ 20 % du capital</label>${inp(`be.${i}.capPct`,b.capPct,{ph:"%",mode:"decimal"}).replace("<input","<input class='pc'")}</div>
+          <div class="picker" style="align-items:center"><label class="chk" style="flex:1"><input type="checkbox" data-k="be.${i}.vote" ${b.vote?"checked":""}> (1) ≥ 20 % des droits de vote</label>${inp(`be.${i}.votePct`,b.votePct,{ph:"%",mode:"decimal"}).replace("<input","<input class='pc'")}</div></div>
+          <label class="chk"><input type="checkbox" data-k="be.${i}.c2" ${b.c2?"checked":""}> (2) Contrôle effectif ou légal sur les organes de direction / l'assemblée générale</label>
+          <label class="chk"><input type="checkbox" data-k="be.${i}.c3" ${b.c3?"checked":""}> (3) Représentant légal, à défaut de bénéficiaire identifié par (1) et (2)</label></div>
+        ${F("Date à laquelle il est devenu bénéficiaire effectif",inp(`be.${i}.dateDevenu`,b.dateDevenu,{type:"date"}))}
+        <div class="fld"><span>Documents présentés (si différents du dossier)</span><div class="pairfr">${inp(`be.${i}.documents`,b.documents,{list:"dl-docs",ar:`be.${i}.documentsAr`,ph:"= dossier"})}${inp(`be.${i}.documentsAr`,b.documentsAr,{rtl:true,ph:"بالعربية"})}</div></div>
+        </div></div>`;
+    });
+    h+=`<div class="bar" style="margin:0"><button id="addBe">+ Ajouter un bénéficiaire</button>${decId&&!d.be.some(b=>b.personId===decId)?`<button id="decBe">+ Le déclarant est aussi bénéficiaire</button>`:""}</div></fieldset>
+    <fieldset><legend>Documents présentés (valeur du dossier)</legend>${FB("","documents",{},d,"dl-docs")}</fieldset>
+    <fieldset><legend>Contrôle</legend><ul class="issues" id="dIss"></ul></fieldset>`;
+    body.innerHTML=h;issues();
+  }
+  function issues(){const r=checkDossier(d);$("#dIss",mb).innerHTML=(r.e.map(x=>`<li class="e">${esc(x)}</li>`).join("")+r.w.map(x=>`<li class="w">${esc(x)}</li>`).join(""))||`<li style="color:var(--ok)">✓ Dossier complet</li>`}
+  bindDraft(body,d,el=>{
+    // cocher automatiquement le critère quand un pourcentage est saisi
+    const m=/^be\.(\d+)\.(cap|vote)Pct$/.exec(el.dataset.k);
+    if(m&&el.value.trim()){const cbx=body.querySelector(`[data-k="be.${m[1]}.${m[2]}"]`);if(cbx&&!cbx.checked){cbx.checked=true;d.be[m[1]][m[2]]=true}}
+    issues();
+  });
+  body.addEventListener("change",e=>{
+    const el=e.target;
+    if(el.dataset.pick){
+      const p=findPersonByLabel(el.value);
+      if(!p&&el.value.trim()){
+        if(confirm(`« ${el.value} » n'existe pas dans le répertoire. Créer cette personne ?`)){const parts=el.value.trim().split(/\s+/);openNew(el.dataset.pick,{nom:parts[0]||"",prenom:parts.slice(1).join(" ")});}
+        else el.value="";
+        return;
+      }
+      setPath(d,el.dataset.pick,p?p.id:"");body._dirty=true;draw();
+    }
+  });
+  function openNew(k,pre){
+    editPerson(null,pid=>{setPath(d,k,pid);body._dirty=true;draw()});
+    if(pre){const top=$$(".mb").pop();Object.entries(pre).forEach(([f,v])=>{const i=top.querySelector(`[data-k="${f}"]`);if(i){i.value=v;i.dispatchEvent(new Event("input",{bubbles:true}))}})}
+  }
+  body.addEventListener("click",e=>{
+    const b=e.target.closest("button");if(!b)return;
+    if(b.dataset.newp)openNew(b.dataset.newp);
+    else if(b.dataset.editp)editPerson(b.dataset.editp,()=>draw());
+    else if(b.dataset.rmbe){d.be.splice(+b.dataset.rmbe,1);body._dirty=true;draw()}
+    else if(b.dataset.mv){const i=+b.dataset.mv;[d.be[i-1],d.be[i]]=[d.be[i],d.be[i-1]];body._dirty=true;draw()}
+    else if(b.id==="addBe"){d.be.push(newBE());body._dirty=true;draw();setTimeout(()=>{const l=body.querySelectorAll("[data-pick]");l[l.length-1].focus()},20)}
+    else if(b.id==="decBe"){const nb=newBE(d.declarantId);d.be.push(nb);body._dirty=true;draw()}
+  });
+  draw();
+  mb.onClose=()=>!body._dirty||confirm("Abandonner les modifications de ce dossier ?");
+  const commit=()=>{
+    if(!d.raison&&!d.raisonAr){toast("Indiquez au moins la raison sociale");return false}
+    learn(d.raison,d.raisonAr);learn(d.siege,d.siegeAr);learn(d.wilaya,d.wilayaAr);learn(d.qualite,d.qualiteAr);learn(d.documents,d.documentsAr);d.be.forEach(b=>learn(b.documents,b.documentsAr));
+    d.updated=Date.now();DB.dossiers[d.id]=d;save();body._dirty=false;return true;
+  };
+  $("#dSave",mb).onclick=()=>{if(commit()){mb.remove();render();toast("Dossier enregistré")}};
+  $("#dPrev",mb).onclick=()=>{if(commit()){render();preview(d.id)}};
+  setTimeout(()=>{const f=body.querySelector('[data-k="raison"]');f&&isNew&&f.focus()},30);
+}
+
+/* ---------- Modification en lot ---------- */
+function bulkEdit(){
+  const s=DB.settings;
+  const mb=openModal(`<div class="mh"><h2>Modifier ${SEL.size} dossier(s)</h2><button class="x">×</button></div><div class="mbody">
+  <p class="hint" style="margin-top:0">Cochez les champs à remplacer dans tous les dossiers sélectionnés.</p>
+  <label class="chk"><input type="checkbox" id="b1"> Date de la déclaration <input type="date" id="v1" value="${esc(s.dateDeclaration||today())}" style="margin-left:auto"></label>
+  <label class="chk"><input type="checkbox" id="b2"> Case en tête <select id="v2" style="margin-left:auto">${typeOpOptions(s.typeOp)}</select></label>
+  <label class="chk"><input type="checkbox" id="b3"> Wilaya <input id="v3" list="dl-wil" value="${esc(s.wilaya)}" style="margin-left:auto"></label>
+  <label class="chk"><input type="checkbox" id="b4"> Documents présentés (valeur par défaut des paramètres)</label>
+  </div><div class="mf"><button data-close>Annuler</button><button class="primary" id="bOk">Appliquer</button></div>`,"narrow");
+  $("#bOk",mb).onclick=()=>{
+    for(const id of SEL){const d=DB.dossiers[id];if(!d)continue;
+      if($("#b1",mb).checked)d.dateDeclaration=$("#v1",mb).value;
+      if($("#b2",mb).checked)d.typeOp=$("#v2",mb).value;
+      if($("#b3",mb).checked){d.wilaya=$("#v3",mb).value;d.wilayaAr=suggestAr(d.wilaya)||d.wilayaAr}
+      if($("#b4",mb).checked){d.documents=s.documents;d.documentsAr=s.documentsAr}
+      d.updated=Date.now()}
+    save();mb.remove();render();toast("Modifications appliquées");
+  };
+}
+
+/* ---------- Aperçu ---------- */
+function preview(id,lang="fr"){
+  const d=DB.dossiers[id];if(!d)return;
+  const mb=openModal(`<div class="mh"><h2>Aperçu — ${esc(d.raison||d.raisonAr)}</h2>
+   <div class="seg"><button data-l="fr" class="${lang==="fr"?"on":""}">Français</button><button data-l="ar" class="${lang==="ar"?"on":""}">العربية</button></div><button class="x">×</button></div>
+   <div class="mbody"><div class="preview" id="pv"></div></div>
+   <div class="mf"><span class="grow sub" id="pvInfo"></span><button id="pvPrint">Imprimer / PDF texte</button><button id="pvW">⇩ Word</button><button class="primary" id="pvP">⇩ PDF</button><button data-close>Fermer</button></div>`,"wide");
+  mb.dataset.soft="1";
+  const pv=$("#pv",mb);
+  function draw(){
+    const pages=formsFor(d,lang);
+    const w=Math.min(794,pv.clientWidth-32),sc=w/794;
+    pv.innerHTML=pages.map(b=>`<div class="sheet" style="width:${794*sc}px;height:${1123*sc}px;overflow:hidden"><div style="transform:scale(${sc});transform-origin:0 0;width:794px">${pageHTML(b,lang)}</div></div>`).join("");
+    $$(".pg",pv).forEach(fitPageScaled);
+    $("#pvInfo",mb).textContent=`${pages.length} page(s) · ${d.be.length||0} bénéficiaire(s)`;
+    $$(".seg button",mb).forEach(b=>b.classList.toggle("on",b.dataset.l===lang));
+  }
+  $$(".seg button",mb).forEach(b=>b.onclick=()=>{lang=b.dataset.l;draw()});
+  $("#pvW",mb).onclick=()=>{const name=applyPattern(DB.settings.filePattern,d,{langue:lang.toUpperCase(),be:""})+".docx";download(makeDocx(formsFor(d,lang),lang,T[lang].title),name)};
+  $("#pvP",mb).onclick=async()=>{
+    if(!await testPdf()){toast("Ce navigateur ne permet pas l'export PDF direct : utilisez « Imprimer / PDF texte ».",5000);return}
+    const b=$("#pvP",mb);b.disabled=true;b.textContent="Génération…";
+    try{download(await pdfFor(formsFor(d,lang),lang,T[lang].title),applyPattern(DB.settings.filePattern,d,{langue:lang.toUpperCase(),be:""})+".pdf")}catch(e){console.error(e);toast("Erreur PDF : "+e.message,5000)}
+    b.disabled=false;b.textContent="⇩ PDF";
+  };
+  $("#pvPrint",mb).onclick=()=>printForms(formsFor(d,lang),lang);
+  requestAnimationFrame(draw);
+}
+/* fitPage dans un conteneur mis à l'échelle : mesures en coordonnées de l'élément */
+function fitPageScaled(pg){
+  const body=pg.querySelector(".body"),ntc=pg.querySelector(".ntc");
+  let fs=parseFloat(getComputedStyle(pg).fontSize),g=0;
+  const over=()=>{const lim=ntc?ntc.offsetTop-6:pg.clientHeight-30;return body.offsetTop+body.offsetHeight>lim};
+  while(over()&&fs>8&&g++<40){fs-=.5;pg.style.fontSize=fs+"px"}
+}
+function printForms(pages,lang){
+  const z=$("#printzone");
+  z.innerHTML=`<style>@page{size:A4;margin:0}#printzone .pg{page-break-after:always;break-after:page}</style>`+pages.map(b=>pageHTML(b,lang)).join("");
+  z.style.display="block";$$(".pg",z).forEach(fitPageScaled);z.style.display="";
+  setTimeout(()=>{window.print()},50);
+}
+
+/* ---------- Export (un dossier, une sélection ou tous) ---------- */
+function openExport(ids){
+  ids=ids.filter(id=>DB.dossiers[id]);
+  if(!ids.length){toast("Aucun dossier à exporter");return}
+  const o=DB.settings.exp;
+  let nErr=0,nWarn=0;ids.forEach(id=>{const r=checkDossier(DB.dossiers[id]);if(r.e.length)nErr++;else if(r.w.length)nWarn++});
+  const mb=openModal(`<div class="mh"><h2>Exporter ${ids.length} dossier(s)</h2><button class="x">×</button></div><div class="mbody">
+   <div class="grid"><div><div class="sub" style="margin-bottom:4px">Formats</div>
+    <label class="chk"><input type="checkbox" id="e_wordFr" ${o.wordFr?"checked":""}> Word — Français</label>
+    <label class="chk"><input type="checkbox" id="e_wordAr" ${o.wordAr?"checked":""}> Word — العربية</label>
+    <label class="chk"><input type="checkbox" id="e_pdfFr" ${o.pdfFr?"checked":""}> PDF — Français</label>
+    <label class="chk"><input type="checkbox" id="e_pdfAr" ${o.pdfAr?"checked":""}> PDF — العربية</label></div>
+    <div><div class="sub" style="margin-bottom:4px">Options</div>
+    <label class="chk"><input type="checkbox" id="e_perBe" ${o.perBe?"checked":""}> Un fichier séparé par bénéficiaire<br><span class="sub">sinon : un fichier par langue regroupant tous les bénéficiaires du dossier</span></label>
+    <p class="hint">Structure : <b>${esc(applyPattern(DB.settings.folderPattern,DB.dossiers[ids[0]],{}))}/</b>${esc(applyPattern(DB.settings.filePattern,DB.dossiers[ids[0]],{langue:"FR",be:""}))}.docx</p></div></div>
+   ${nErr||nWarn?`<div class="warnbox" style="margin-top:10px">${nErr?`<b>${nErr} dossier(s) comportent des erreurs</b> (champs obligatoires manquants) : les zones vides resteront en pointillés. `:""}${nWarn?`${nWarn} dossier(s) ont des points à vérifier.`:""} Un rapport est joint au fichier .zip.</div>`:""}
+   <div id="eProg" style="display:none;margin-top:14px"><div class="prog"><i></i></div><div class="sub" id="eTxt" style="margin-top:6px"></div></div>
+  </div><div class="mf"><button data-close>Annuler</button><button class="primary" id="eGo">⇩ Générer</button></div>`,"narrow");
+  $("#eGo",mb).onclick=async()=>{
+    const opt={};["wordFr","wordAr","pdfFr","pdfAr","perBe"].forEach(k=>opt[k]=$("#e_"+k,mb).checked);
+    if(!(opt.wordFr||opt.wordAr||opt.pdfFr||opt.pdfAr)){toast("Choisissez au moins un format");return}
+    DB.settings.exp=opt;save();
+    if((opt.pdfFr||opt.pdfAr)&&!await testPdf()){
+      if(!confirm("Ce navigateur ne permet pas de générer les PDF automatiquement (essayez Chrome, Edge ou Firefox). Continuer avec les fichiers Word uniquement ?"))return;
+      opt.pdfFr=opt.pdfAr=false;
+    }
+    const go=$("#eGo",mb);go.disabled=true;$("#eProg",mb).style.display="";
+    const bar=$("#eProg i",mb),txt=$("#eTxt",mb);
+    const files=[],report=[],usedFolders=new Set();
+    try{
+      for(let k=0;k<ids.length;k++){
+        const d=DB.dossiers[ids[k]];
+        txt.textContent=`${k+1}/${ids.length} — ${d.raison||d.raisonAr}`;bar.style.width=(k/ids.length*100)+"%";
+        await new Promise(r=>setTimeout(r,0));
+        let folder=applyPattern(DB.settings.folderPattern,d,{}),f2=folder,n=2;while(usedFolders.has(f2))f2=folder+"_"+n++;usedFolders.add(f2);
+        const fl=await filesForDossier(d,opt);
+        for(const f of fl)files.push({name:f2+"/"+f.name,data:new Uint8Array(await f.blob.arrayBuffer())});
+        const r=checkDossier(d);
+        if(r.e.length||r.w.length)report.push(`■ ${d.raison||d.raisonAr} (${d.rc||"RC ?"}) → ${f2}/\r\n`+r.e.map(x=>"   ERREUR : "+x).join("\r\n")+(r.e.length&&r.w.length?"\r\n":"")+r.w.map(x=>"   À vérifier : "+x).join("\r\n"));
+      }
+      bar.style.width="100%";txt.textContent="Compression…";
+      const stamp=today();
+      if(files.length===1&&ids.length===1){download(new Blob([files[0].data]),files[0].name.split("/").pop())}
+      else{
+        if(report.length)files.push({name:"_RAPPORT_CONTROLE.txt",data:"\ufeffRapport de contrôle — "+new Date().toLocaleString("fr-FR")+"\r\n\r\n"+report.join("\r\n\r\n")});
+        const zn=ids.length===1?applyPattern(DB.settings.folderPattern,DB.dossiers[ids[0]],{})+".zip":`Declarations_BE_${DB.settings.annee||""}_${stamp}.zip`;
+        download(makeZip(files),zn);
+      }
+      txt.textContent=`Terminé : ${files.length} fichier(s).`;toast("Export terminé");setTimeout(()=>mb.remove(),900);
+    }catch(e){console.error(e);txt.textContent="Erreur : "+e.message;go.disabled=false}
+  };
+}
+
+/* ---------- Sauvegarde / restauration ---------- */
+function backup(){
+  DB.settings.lastBackup=Date.now();save(true);
+  download(new Blob([JSON.stringify(DB,null,1)],{type:"application/json"}),`sauvegarde_declarations_BE_${today()}.json`);
+  render();
+}
+function restore(file){
+  if(!file)return;const r=new FileReader();
+  r.onload=()=>{
+    let d;try{d=JSON.parse(r.result)}catch(e){alert("Fichier illisible : ce n'est pas une sauvegarde valide.");return}
+    if(!d||!d.persons||!d.dossiers){alert("Ce fichier n'est pas une sauvegarde de cette application.");return}
+    const np=Object.keys(d.persons).length,nd=Object.keys(d.dossiers).length;
+    const replace=confirm(`Sauvegarde : ${nd} dossier(s), ${np} personne(s).\n\nOK = REMPLACER toutes les données actuelles\nAnnuler = FUSIONNER (ajouter / mettre à jour)`);
+    if(replace){try{localStorage.setItem(LS_KEY,JSON.stringify(d))}catch(e){alert("Stockage plein");return}DB=load()}
+    else{Object.assign(DB.persons,d.persons);Object.assign(DB.dossiers,d.dossiers);Object.assign(DB.settings.learned,(d.settings&&d.settings.learned)||{})}
+    save(true);render();toast("Restauration effectuée");
+  };
+  r.readAsText(file);
+}
+
+/* ---------- Exemple ---------- */
+function loadDemo(){
+  const a=Object.assign(newPerson(),{nom:"Benali",nomAr:"بن علي",prenom:"Karim",prenomAr:"كريم",dateNaiss:"1975-04-12",lieuNaiss:"Alger",lieuNaissAr:"الجزائر",adresse:"12, rue Didouche Mourad, Alger-Centre",adresseAr:"12، شارع ديدوش مراد، الجزائر الوسطى",nin:"109750412000123400",tel:"0550 12 34 56",email:"k.benali@exemple.dz",cniNum:"201234567",cniDate:"2019-06-03",cniExp:"2029-06-02",cniLieu:"Alger",cniLieuAr:"الجزائر"});
+  const b=Object.assign(newPerson(),{nom:"Haddad",nomAr:"حداد",prenom:"Samia",prenomAr:"سامية",dateNaiss:"1982-11-30",lieuNaiss:"Blida",lieuNaissAr:"البليدة",adresse:"Cité 500 logements, bât. C, Blida",adresseAr:"حي 500 مسكن، عمارة ج، البليدة",nin:"209821130000456700",cniNum:"198765432",cniDate:"2016-02-14",cniExp:"2026-02-13",cniLieu:"Blida",cniLieuAr:"البليدة"});
+  const c=Object.assign(newPerson(),{nom:"Martin",prenom:"Paul",nationalite:"Française",nationaliteAr:"فرنسية",dateNaiss:"1970-01-20",lieuNaiss:"Lyon",lieuNaissAr:"ليون",adresse:"8, avenue Foch, Lyon (France)",adresseAr:"8، شارع فوش، ليون (فرنسا)",passNum:"19FR45678",passDate:"2019-05-02",passExp:"2029-05-01",passLieu:"Lyon",passLieuAr:"ليون"});
+  [a,b,c].forEach(p=>DB.persons[p.id]=p);
+  const s=DB.settings;if(!s.wilaya){s.wilaya="Alger";s.wilayaAr="الجزائر"}if(!s.dateDeclaration)s.dateDeclaration=today();
+  const d1=Object.assign(newDossier(),{raison:"SARL Alpha Négoce",raisonAr:"ش.ذ.م.م ألفا للتجارة",rc:"16/00-1234567B19",siege:"25, boulevard Mohamed V, Alger",siegeAr:"25، شارع محمد الخامس، الجزائر",declarantId:a.id});
+  d1.be=[Object.assign(newBE(a.id),{cap:true,capPct:"60",vote:true,votePct:"60",dateDevenu:"2019-03-15"}),Object.assign(newBE(b.id),{cap:true,capPct:"40",vote:true,votePct:"40",dateDevenu:"2019-03-15"})];
+  const d2=Object.assign(newDossier(),{raison:"EURL Bâtir Plus",raisonAr:"ش.ذ.ش.و باتير بلوس",rc:"09/00-7654321B21",wilaya:"Blida",wilayaAr:"البليدة",siege:"Zone d'activité, lot 14, Blida",siegeAr:"منطقة النشاطات، القطعة 14، البليدة",declarantId:b.id,qualite:"Gérant associé unique",qualiteAr:"المسير الشريك الوحيد"});
+  d2.be=[Object.assign(newBE(b.id),{cap:true,capPct:"100",vote:true,votePct:"100",c2:true,dateDevenu:"2021-07-01"})];
+  const d3=Object.assign(newDossier(),{raison:"SPA Méditerranée Industrie",rc:"31/00-1112223B15",wilaya:"Oran",wilayaAr:"وهران",siege:"Zone industrielle Es-Senia, Oran",declarantId:a.id,qualite:"Directeur général",qualiteAr:"المدير العام"});
+  d3.be=[Object.assign(newBE(c.id),{lien:"indirect",cap:true,capPct:"35",c2:true,dateDevenu:"2015-09-10"})];
+  [d1,d2,d3].forEach(d=>DB.dossiers[d.id]=d);
+  save(true);render();toast("Exemple chargé : 3 dossiers, 3 personnes");
+}
+
+render();
+if(!storageOK)toast("Stockage local indisponible");
+</script>
+</body>
+</html>

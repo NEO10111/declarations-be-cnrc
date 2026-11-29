@@ -236,7 +236,9 @@ const DEF_SETTINGS={cabinet:"",annee:new Date().getFullYear(),dateDeclaration:""
  learned:{},lastBackup:null};
 let DB=load();
 function migrateDB(d){
+  const defEx=Number((d.settings&&d.settings.annee)||new Date().getFullYear());
   for(const dos of Object.values(d.dossiers)){
+    if(!dos.exercice)dos.exercice=defEx;
     const map={};
     const attach=pid=>{
       if(!pid||!d.persons[pid])return pid;
@@ -318,7 +320,7 @@ const isAlg=p=>/^alg/.test(norm(p&&p.nationalite));
 const PERSON_BI=["nom","prenom","lieuNaiss","nationalite","adresse","cniLieu","passLieu"];
 function newPerson(dossierId){return{id:uid(),dossierId:dossierId||"",nom:"",nomAr:"",prenom:"",prenomAr:"",dateNaiss:"",lieuNaiss:"",lieuNaissAr:"",nationalite:"Algérienne",nationaliteAr:"جزائرية",adresse:"",adresseAr:"",nin:"",tel:"",email:"",cniNum:"",cniDate:"",cniExp:"",cniLieu:"",cniLieuAr:"",passNum:"",passDate:"",passExp:"",passLieu:"",passLieuAr:"",notes:""}}
 function newBE(personId){return{personId:personId||"",lien:"direct",cap:false,capPct:"",vote:false,votePct:"",c2:false,c3:false,dateDevenu:"",documents:"",documentsAr:""}}
-function newDossier(){const s=DB.settings;return{id:uid(),raison:"",raisonAr:"",rc:"",siege:"",siegeAr:"",wilaya:s.wilaya,wilayaAr:s.wilayaAr,typeOp:s.typeOp,
+function newDossier(ex){const s=DB.settings;return{id:uid(),exercice:Number(ex||(EX!=="all"?EX:0)||s.annee||new Date().getFullYear()),raison:"",raisonAr:"",rc:"",siege:"",siegeAr:"",wilaya:s.wilaya,wilayaAr:s.wilayaAr,typeOp:s.typeOp,
   declarantId:"",qualite:s.qualite,qualiteAr:s.qualiteAr,documents:s.documents,documentsAr:s.documentsAr,dateDeclaration:s.dateDeclaration,be:[],notes:"",updated:Date.now()}}
 const P=id=>DB.persons[id];
 const personsOf=did=>Object.values(DB.persons).filter(p=>p.dossierId===did);
@@ -330,6 +332,17 @@ function deleteDossierData(id){delete DB.dossiers[id];for(const p of Object.valu
 function duplicateDossierData(id){
   const orig=DB.dossiers[id],d=clone(orig),oldId=orig.id;
   d.id=uid();d.raison=(d.raison||"")+" (copie)";d.rc="";d.updated=Date.now();
+  const map={};
+  for(const p of personsOf(oldId)){const cp=clone(p);cp.id=uid();cp.dossierId=d.id;DB.persons[cp.id]=cp;map[p.id]=cp.id}
+  if(d.declarantId&&map[d.declarantId])d.declarantId=map[d.declarantId];
+  d.be.forEach(b=>{if(b.personId&&map[b.personId])b.personId=map[b.personId]});
+  DB.dossiers[d.id]=d;return d;
+}
+function renewDossierData(id,targetEx,opt={}){
+  const orig=DB.dossiers[id],d=clone(orig),oldId=orig.id;
+  d.id=uid();d.exercice=Number(targetEx);d.typeOp=opt.keepTypeOp?orig.typeOp:"";
+  if(opt.dateDeclaration!=null)d.dateDeclaration=opt.dateDeclaration;
+  d.updated=Date.now();
   const map={};
   for(const p of personsOf(oldId)){const cp=clone(p);cp.id=uid();cp.dossierId=d.id;DB.persons[cp.id]=cp;map[p.id]=cp.id}
   if(d.declarantId&&map[d.declarantId])d.declarantId=map[d.declarantId];
@@ -654,7 +667,7 @@ async function testPdf(){
 /* ---------- Noms de fichiers / dossiers ---------- */
 function slug(s,max=60){return String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^\w\u0600-\u06ff.-]+/g,"_").replace(/_+/g,"_").replace(/^[_.]+|[_.]+$/g,"").slice(0,max)||"sans_nom"}
 function applyPattern(pat,d,extra){
-  const map={societe:slug(d.raison||d.raisonAr,50),rc:slug(d.rc,30),annee:String(DB.settings.annee||""),wilaya:slug(d.wilaya,25),cabinet:slug(DB.settings.cabinet,30),...extra};
+  const map={societe:slug(d.raison||d.raisonAr,50),rc:slug(d.rc,30),annee:String(d.exercice||DB.settings.annee||""),wilaya:slug(d.wilaya,25),cabinet:slug(DB.settings.cabinet,30),...extra};
   return pat.replace(/\{(\w+)\}/g,(m,k)=>map[k]!=null?map[k]:"").replace(/_+/g,"_").replace(/^_+|_+$/g,"")||"fichier";
 }
 function download(blob,name){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),15000)}
@@ -678,9 +691,10 @@ async function filesForDossier(d,opt){
 /* =====================================================================
    6. INTERFACE
    ===================================================================== */
-let TAB="dossiers",QUERY="";const SEL=new Set();
+let TAB="dossiers",QUERY="",EX=String(DB.settings.annee||new Date().getFullYear());const SEL=new Set();
+const dossiersForEx=()=>Object.values(DB.dossiers).filter(d=>EX==="all"||String(d.exercice)===String(EX));
 $("#tabs").addEventListener("click",e=>{const b=e.target.closest("button[data-tab]");if(!b)return;TAB=b.dataset.tab;$$("#tabs button").forEach(x=>x.classList.toggle("on",x===b));render()});
-$("#btnExportAll").onclick=()=>openExport(Object.keys(DB.dossiers));
+$("#btnExportAll").onclick=()=>openExport(dossiersForEx().map(d=>d.id));
 
 function refreshLists(){
   $("#dl-nat").innerHTML=NATS.map(n=>`<option value="${esc(n[0])}">`).join("");
@@ -716,17 +730,23 @@ function showIssues(id){
   $("#issEdit",mb).onclick=()=>{mb.remove();editDossier(id)};
 }
 function viewDossiers(){
-  const all=Object.values(DB.dossiers).sort((a,b)=>(a.raison||a.raisonAr).localeCompare(b.raison||b.raisonAr));
+  const years=new Set([Number(DB.settings.annee||new Date().getFullYear())]);
+  if(EX!=="all")years.add(Number(EX));
+  Object.values(DB.dossiers).forEach(d=>d.exercice&&years.add(Number(d.exercice)));
+  const sortedYears=[...years].filter(Boolean).sort((a,b)=>b-a);
+  const all=dossiersForEx().sort((a,b)=>(a.raison||a.raisonAr).localeCompare(b.raison||b.raisonAr)||Number(b.exercice)-Number(a.exercice));
   const q=norm(QUERY);
-  const list=q?all.filter(d=>norm([d.raison,d.raisonAr,d.rc,d.wilaya,pName(P(d.declarantId)),...d.be.map(b=>pName(P(b.personId)))].join(" ")).includes(q)):all;
+  const list=q?all.filter(d=>norm([d.raison,d.raisonAr,d.rc,d.wilaya,d.exercice,pName(P(d.declarantId)),...d.be.map(b=>pName(P(b.personId)))].join(" ")).includes(q)):all;
   [...SEL].forEach(id=>{if(!DB.dossiers[id])SEL.delete(id)});
   const bk=DB.settings.lastBackup,old=!bk||(Date.now()-bk)>7*864e5;
-  let h=`<div class="bar"><input class="search" id="q" placeholder="Rechercher : société, RC, personne…" value="${esc(QUERY)}"><span class="grow"></span>
-  <button id="demo">${ico("copy")} Charger un exemple</button><button class="primary" id="addD">${ico("plus")} Nouveau dossier</button></div>`;
-  if(all.length&&old)h+=`<div class="warnbox" style="margin-bottom:12px">Les données ne sont conservées que dans ce navigateur. ${bk?"Dernière sauvegarde : "+new Date(bk).toLocaleDateString("fr-FR")+".":"Aucune sauvegarde pour l'instant."} <button class="link" id="bkNow">Sauvegarder maintenant</button></div>`;
+  const exOpts=sortedYears.map(y=>`<option value="${y}" ${String(EX)===String(y)?"selected":""}>Exercice ${y}</option>`).join("")+`<option value="all" ${EX==="all"?"selected":""}>Tous les exercices</option>`;
+  let h=`<div class="bar"><select id="exSel" style="padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;font-weight:600">${exOpts}</select>
+  <input class="search" id="q" placeholder="Rechercher : société, RC, personne…" value="${esc(QUERY)}"><span class="grow"></span>
+  ${all.length?`<button id="renewEx">${ico("copy")} Reconduire l'exercice…</button>`:""}<button id="demo">${ico("copy")} Charger un exemple</button><button class="primary" id="addD">${ico("plus")} Nouveau dossier</button></div>`;
+  if(Object.keys(DB.dossiers).length&&old)h+=`<div class="warnbox" style="margin-bottom:12px">Les données ne sont conservées que dans ce navigateur. ${bk?"Dernière sauvegarde : "+new Date(bk).toLocaleDateString("fr-FR")+".":"Aucune sauvegarde pour l'instant."} <button class="link" id="bkNow">Sauvegarder maintenant</button></div>`;
   if(SEL.size)h+=`<div class="card" style="padding:10px 14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>${SEL.size} sélectionné(s)</b><span class="grow" style="flex:1"></span>
-    <button class="sm" id="bulkEdit">${ico("edit")} Modifier en lot…</button><button class="sm primary" id="bulkExp">${ico("download")} Exporter la sélection</button><button class="sm danger" id="bulkDel">${ico("trash")} Supprimer</button><button class="sm" id="bulkNone">Désélectionner</button></div>`;
-  if(!all.length)return h+`<div class="empty"><b>Aucun dossier pour l'instant</b>Créez un dossier par société et saisissez ses personnes (gérants, associés) directement dans l'onglet « Personnes du dossier », ou chargez l'exemple ci-dessus.<br><br><button class="primary" id="addD2">${ico("plus")} Nouveau dossier</button></div>`;
+    <button class="sm" id="bulkRenew">${ico("copy")} Reconduire…</button><button class="sm" id="bulkEdit">${ico("edit")} Modifier en lot…</button><button class="sm primary" id="bulkExp">${ico("download")} Exporter la sélection</button><button class="sm danger" id="bulkDel">${ico("trash")} Supprimer</button><button class="sm" id="bulkNone">Désélectionner</button></div>`;
+  if(!all.length)return h+`<div class="empty"><b>${Object.keys(DB.dossiers).length?`Aucun dossier pour l'exercice ${esc(EX)}`:"Aucun dossier pour l'instant"}</b>Créez un dossier par société et saisissez ses personnes (gérants, associés) directement dans l'onglet « Personnes du dossier », ou chargez l'exemple ci-dessus.<br><br><button class="primary" id="addD2">${ico("plus")} Nouveau dossier</button></div>`;
   const allChecked=list.length&&list.every(d=>SEL.has(d.id));
   if(list.length)h+=`<label class="chk mob-only" style="margin:0 0 8px;padding:8px 12px;background:#fff;border:1px solid var(--line);border-radius:var(--r);align-items:center"><input type="checkbox" id="selAllMob" ${allChecked?"checked":""}> Tout sélectionner (${list.length})</label>`;
   h+=`<table class="list"><thead><tr><th style="width:30px"><input type="checkbox" id="selAll" ${allChecked?"checked":""}></th><th>Société</th><th>RC</th><th>Déclarant</th><th>Bénéficiaires</th><th>Date décl.</th><th>État</th><th></th></tr></thead><tbody>`;
@@ -734,13 +754,13 @@ function viewDossiers(){
     const r=checkDossier(d);
     const bes=d.be.map(b=>esc(pName(P(b.personId))||"?")+(b.cap&&b.capPct?` <span class="sub">${esc(pct(b.capPct))}</span>`:"")).join("<br>")||"—";
     h+=`<tr data-id="${d.id}"><td class="selc"><input type="checkbox" class="sel" ${SEL.has(d.id)?"checked":""}></td>
-    <td class="mainc"><b>${esc(d.raison||"—")}</b>${d.raisonAr?`<div class="sub ar">${esc(d.raisonAr)}</div>`:""}<div class="sub">${esc(d.wilaya||"")}</div></td>
+    <td class="mainc"><b>${esc(d.raison||"—")}</b>${d.raisonAr?`<div class="sub ar">${esc(d.raisonAr)}</div>`:""}<div class="sub">${esc([d.wilaya,d.exercice?"Exercice "+d.exercice:""].filter(Boolean).join(" · "))}</div></td>
     <td data-lbl="RC"><span>${esc(d.rc)||"—"}</span></td><td data-lbl="Déclarant"><span>${esc(pName(P(d.declarantId))||"—")}${d.qualite?`<div class="sub">${esc(d.qualite)}</div>`:""}</span></td>
     <td data-lbl="Bénéficiaires"><span>${bes}</span></td>
     <td data-lbl="Date décl."><span>${fmtD(d.dateDeclaration)||"—"}</span></td><td data-lbl="État">${statusBadge(r)}</td>
     <td class="act"><button class="sm" data-a="edit">${ico("edit")} Modifier</button> <button class="sm" data-a="prev">${ico("eye")} Aperçu</button> <button class="sm" data-a="exp" title="Exporter" aria-label="Exporter">${ico("download")}</button> <button class="sm" data-a="dup" title="Dupliquer" aria-label="Dupliquer">${ico("copy")}</button> <button class="sm danger" data-a="del" title="Supprimer" aria-label="Supprimer">${ico("trash")}</button></td></tr>`;
   }
-  return h+`</tbody></table><p class="hint">${list.length} dossier(s). Survolez ou touchez l'état pour voir le détail des points à vérifier.</p>`;
+  return h+`</tbody></table><p class="hint">${list.length} dossier(s)${EX!=="all"?" pour l'exercice "+esc(EX):""}. Survolez ou touchez l'état pour voir le détail des points à vérifier.</p>`;
 }
 const FOLDER_PRESETS=[["{societe}_{rc}","Nom de la société + RC (recommandé)"],["{societe}","Nom de la société uniquement"],["{wilaya}/{societe}","Classés par wilaya, puis par société"]];
 const FILE_PRESETS=[["Declaration_BE_{societe}_{annee}_{langue}","Déclaration + Société + Année + Langue (recommandé)"],["Declaration_BE_{societe}_{langue}","Déclaration + Société + Langue"],["{societe}_{langue}","Société + Langue"]];
@@ -800,13 +820,16 @@ function viewHelp(){
 
 function bindView(){
   const m=$("#main");
+  const exSel=$("#exSel",m);if(exSel)exSel.onchange=()=>{EX=exSel.value;SEL.clear();render()};
   const q=$("#q",m);if(q)q.oninput=()=>{QUERY=q.value;const pos=q.selectionStart;render();const n=$("#q");n.focus();n.setSelectionRange(pos,pos)};
   ["addD","addD2"].forEach(id=>{const b=$("#"+id,m);if(b)b.onclick=()=>editDossier(null)});
+  const renewEx=$("#renewEx",m);if(renewEx)renewEx.onclick=()=>openRenew(dossiersForEx().map(d=>d.id));
   const demo=$("#demo",m);if(demo)demo.onclick=loadDemo;
   const bkNow=$("#bkNow",m);if(bkNow)bkNow.onclick=backup;
   ["selAll","selAllMob"].forEach(id=>{const sa=$("#"+id,m);if(sa)sa.onchange=()=>{$$("tr[data-id]",m).forEach(tr=>sa.checked?SEL.add(tr.dataset.id):SEL.delete(tr.dataset.id));render()}});
   $$(".sel",m).forEach(c=>c.onchange=()=>{const id=c.closest("tr").dataset.id;c.checked?SEL.add(id):SEL.delete(id);render()});
   const be=$("#bulkExp",m);if(be)be.onclick=()=>openExport([...SEL]);
+  const br=$("#bulkRenew",m);if(br)br.onclick=()=>openRenew([...SEL]);
   const bn=$("#bulkNone",m);if(bn)bn.onclick=()=>{SEL.clear();render()};
   const bd=$("#bulkDel",m);if(bd)bd.onclick=()=>{if(confirm(`Supprimer ${SEL.size} dossier(s) ? Cette action est définitive.`)){SEL.forEach(id=>deleteDossierData(id));SEL.clear();save();render()}};
   const bed=$("#bulkEdit",m);if(bed)bed.onclick=bulkEdit;
@@ -860,7 +883,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"){const all=$$(".mb")
 function bindDraft(root,draft,onChange){
   root.addEventListener("input",e=>{
     const el=e.target;if(!el.dataset||!el.dataset.k)return;
-    let v=el.type==="checkbox"?el.checked:el.value;
+    let v=el.type==="checkbox"?el.checked:(el.type==="number"?(parseInt(el.value)||""):el.value);
     if(el.dataset.k.endsWith("nin")&&typeof v==="string")v=v.replace(/\s/g,"");
     setPath(draft,el.dataset.k,v);root._dirty=true;onChange&&onChange(el);
   });
@@ -975,6 +998,7 @@ function editDossier(id){
         ${FB("Raison sociale / التسمية الاجتماعية","raison",{},d)}
         ${F("Numéro du registre du commerce",inp("rc",d.rc))}
         ${FB("Wilaya — antenne locale / الولاية","wilaya",{},d,"dl-wil")}
+        ${F("Exercice (année)",inp("exercice",d.exercice,{type:"number"}))}
         ${FB("Adresse du siège social / عنوان المقر الاجتماعي","siege",{cls:"full"},d)}
         ${F("Case cochée en tête du formulaire",`<select data-k="typeOp">${typeOpOptions(d.typeOp)}</select>`)}
         ${F("Date de la déclaration",inp("dateDeclaration",d.dateDeclaration,{type:"date"}))}
@@ -1076,6 +1100,37 @@ function editDossier(id){
   $("#dSave",mb).onclick=()=>{if(commit()){mb.remove();render();toast("Dossier enregistré")}};
   $("#dPrev",mb).onclick=()=>{if(commit()){render();preview(d.id)}};
   setTimeout(()=>{const f=body.querySelector('[data-k="raison"]');f&&isNew&&f.focus()},30);
+}
+
+/* ---------- Reconduction d'exercice ---------- */
+function openRenew(ids){
+  ids=ids.filter(id=>DB.dossiers[id]);
+  if(!ids.length){toast("Aucun dossier à reconduire");return}
+  const baseEx=EX!=="all"?Number(EX):Number(DB.settings.annee||new Date().getFullYear());
+  const mb=openModal(`<div class="mh"><h2>Reconduire ${ids.length} dossier(s)</h2><button class="x" aria-label="Fermer">${ico("close")}</button></div><div class="mbody">
+   <p class="hint" style="margin-top:0">Crée les dossiers pour le nouvel exercice en reprenant les sociétés, leurs personnes et leurs bénéficiaires, sans modifier les dossiers existants.</p>
+   <div class="grid">
+    <label class="fld"><span>Nouvel exercice</span><input type="number" id="rnEx" value="${baseEx+1}"></label>
+    <label class="fld"><span>Date de la déclaration</span><input type="date" id="rnDt" value="${esc(DB.settings.dateDeclaration||today())}"></label>
+   </div>
+   <label class="chk" style="margin-top:10px"><input type="checkbox" id="rnSkip" checked> Ignorer les sociétés qui ont déjà un dossier pour cet exercice</label>
+  </div><div class="mf"><button data-close>Annuler</button><button class="primary" id="rnGo">${ico("copy")} Reconduire</button></div>`,"narrow");
+  $("#rnGo",mb).onclick=()=>{
+    const targetEx=parseInt($("#rnEx",mb).value);
+    if(!targetEx||targetEx<2000){toast("Indiquez un exercice valide");return}
+    const dt=$("#rnDt",mb).value,skip=$("#rnSkip",mb).checked;
+    const keyOf=x=>norm(x.raison||x.raisonAr)+"|"+norm(x.rc);
+    const existing=new Set(Object.values(DB.dossiers).filter(x=>Number(x.exercice)===targetEx).map(keyOf));
+    let n=0,ignored=0;
+    for(const id of ids){
+      const orig=DB.dossiers[id];if(!orig)continue;
+      if(skip&&existing.has(keyOf(orig))){ignored++;continue}
+      renewDossierData(id,targetEx,{dateDeclaration:dt});
+      existing.add(keyOf(orig));n++;
+    }
+    EX=String(targetEx);SEL.clear();save();mb.remove();render();
+    toast(n?`${n} dossier(s) reconduit(s) pour ${targetEx}`+(ignored?` (${ignored} déjà existant(s))`:""):"Aucun nouveau dossier créé (tous existent déjà)");
+  };
 }
 
 /* ---------- Modification en lot ---------- */
@@ -1189,7 +1244,7 @@ function openExport(ids){
       if(files.length===1&&ids.length===1){download(new Blob([files[0].data]),files[0].name.split("/").pop())}
       else{
         if(report.length)files.push({name:"_RAPPORT_CONTROLE.txt",data:"\ufeffRapport de contrôle — "+new Date().toLocaleString("fr-FR")+"\r\n\r\n"+report.join("\r\n\r\n")});
-        const zn=ids.length===1?applyPattern(DB.settings.folderPattern,DB.dossiers[ids[0]],{})+".zip":`Declarations_BE_${DB.settings.annee||""}_${stamp}.zip`;
+        const zn=ids.length===1?applyPattern(DB.settings.folderPattern,DB.dossiers[ids[0]],{})+".zip":`Declarations_BE_${EX!=="all"?EX:(DB.settings.annee||"")}_${stamp}.zip`;
         download(makeZip(files),zn);
       }
       txt.textContent=`Terminé : ${files.length} fichier(s).`;toast("Export terminé");setTimeout(()=>mb.remove(),900);
@@ -1219,31 +1274,33 @@ function restore(file){
 
 /* ---------- Exemple ---------- */
 function loadDemo(){
-  if(Object.keys(DB.dossiers).length&&!confirm("Ajouter les 3 dossiers d'exemple ?"))return;
+  if(Object.keys(DB.dossiers).length&&!confirm("Ajouter les dossiers d'exemple (exercices 2025 et 2026) ?"))return;
   const s=DB.settings;
   if(!s.cabinet)s.cabinet="Cabinet El-Wafa Conseil";
-  if(!s.annee)s.annee=new Date().getFullYear();
+  if(!s.annee)s.annee=2026;
   if(!s.dateDeclaration)s.dateDeclaration=today();
   if(!s.typeOp)s.typeOp="immat";
   if(!s.wilaya){s.wilaya="Alger";s.wilayaAr="الجزائر"}
   if(!s.qualite){s.qualite="Gérant";s.qualiteAr="مسير"}
   if(!s.documents){s.documents=DOCS[0][0];s.documentsAr=DOCS[0][1]}
   if(!Object.keys(s.learned).length)s.learned["alger centre"]="الجزائر الوسطى";
-  const d1=Object.assign(newDossier(),{raison:"SARL Alpha Négoce",raisonAr:"ش.ذ.م.م ألفا للتجارة",rc:"16/00-1234567B19",wilaya:"Alger",wilayaAr:"الجزائر",siege:"25, boulevard Mohamed V, Alger",siegeAr:"25، شارع محمد الخامس، الجزائر",typeOp:"immat",qualite:"Gérant",qualiteAr:"مسير",documents:DOCS[0][0],documentsAr:DOCS[0][1],dateDeclaration:today()});
-  const d2=Object.assign(newDossier(),{raison:"EURL Bâtir Plus",raisonAr:"ش.ذ.ش.و باتير بلوس",rc:"09/00-7654321B21",wilaya:"Blida",wilayaAr:"البليدة",siege:"Zone d'activité, lot 14, Blida",siegeAr:"منطقة النشاطات، القطعة 14، البليدة",typeOp:"modif",qualite:"Gérant associé unique",qualiteAr:"المسير الشريك الوحيد",documents:DOCS[5][0],documentsAr:DOCS[5][1],dateDeclaration:today()});
-  const d3=Object.assign(newDossier(),{raison:"SPA Méditerranée Industrie",raisonAr:"شركة ذات أسهم المتوسط للصناعة",rc:"31/00-1112223B15",wilaya:"Oran",wilayaAr:"وهران",siege:"Zone industrielle Es-Senia, Oran",siegeAr:"المنطقة الصناعية السانيا، وهران",typeOp:"",qualite:"Directeur général",qualiteAr:"المدير العام",documents:DOCS[4][0],documentsAr:DOCS[4][1],dateDeclaration:today()});
   const benali={nom:"Benali",nomAr:"بن علي",prenom:"Karim",prenomAr:"كريم",dateNaiss:"1975-04-12",lieuNaiss:"Alger",lieuNaissAr:"الجزائر",nationalite:"Algérienne",nationaliteAr:"جزائرية",adresse:"12, rue Didouche Mourad, Alger-Centre",adresseAr:"12، شارع ديدوش مراد، الجزائر الوسطى",nin:"109750412000123400",tel:"0550 12 34 56",email:"k.benali@exemple.dz",cniNum:"201234567",cniDate:"2019-06-03",cniExp:"2029-06-02",cniLieu:"Alger",cniLieuAr:"الجزائر",passNum:"19DZ12345",passDate:"2020-01-10",passExp:"2030-01-09",passLieu:"Alger",passLieuAr:"الجزائر"};
   const haddad={nom:"Haddad",nomAr:"حداد",prenom:"Samia",prenomAr:"سامية",dateNaiss:"1982-11-30",lieuNaiss:"Blida",lieuNaissAr:"البليدة",nationalite:"Algérienne",nationaliteAr:"جزائرية",adresse:"Cité 500 logements, bât. C, Blida",adresseAr:"حي 500 مسكن، عمارة ج، البليدة",nin:"209821130000456700",tel:"0551 98 76 54",email:"s.haddad@exemple.dz",cniNum:"198765432",cniDate:"2016-02-14",cniExp:"2026-02-13",cniLieu:"Blida",cniLieuAr:"البليدة"};
   const martin={nom:"Martin",nomAr:"مارتان",prenom:"Paul",prenomAr:"بول",nationalite:"Française",nationaliteAr:"فرنسية",dateNaiss:"1970-01-20",lieuNaiss:"Lyon",lieuNaissAr:"ليون",adresse:"8, avenue Foch, Lyon (France)",adresseAr:"8، شارع فوش، ليون (فرنسا)",tel:"+33 6 12 34 56 78",email:"p.martin@exemple.fr",passNum:"19FR45678",passDate:"2019-05-02",passExp:"2029-05-01",passLieu:"Lyon",passLieuAr:"ليون"};
-  const a1=Object.assign(newPerson(d1.id),benali),b1=Object.assign(newPerson(d1.id),haddad);
-  const b2=Object.assign(newPerson(d2.id),haddad);
-  const a3=Object.assign(newPerson(d3.id),benali),c3=Object.assign(newPerson(d3.id),martin);
-  [a1,b1,b2,a3,c3].forEach(p=>DB.persons[p.id]=p);
-  d1.declarantId=a1.id;d1.be=[Object.assign(newBE(a1.id),{lien:"direct",cap:true,capPct:"60",vote:true,votePct:"60",c2:true,dateDevenu:"2019-03-15",documents:DOCS[1][0],documentsAr:DOCS[1][1]}),Object.assign(newBE(b1.id),{lien:"direct",cap:true,capPct:"40",vote:true,votePct:"40",dateDevenu:"2019-03-15"})];
-  d2.declarantId=b2.id;d2.be=[Object.assign(newBE(b2.id),{lien:"direct",cap:true,capPct:"100",vote:true,votePct:"100",c2:true,c3:true,dateDevenu:"2021-07-01",documents:DOCS[3][0],documentsAr:DOCS[3][1]})];
-  d3.declarantId=a3.id;d3.be=[Object.assign(newBE(c3.id),{lien:"indirect",cap:true,capPct:"35",vote:true,votePct:"35",c2:true,dateDevenu:"2015-09-10",documents:DOCS[2][0],documentsAr:DOCS[2][1]})];
-  [d1,d2,d3].forEach(d=>DB.dossiers[d.id]=d);
-  save(true);render();toast("Exemple chargé : 3 dossiers");
+  const addD=(ex,props,pers,beSpecs)=>{
+    const d=Object.assign(newDossier(ex),props),pm={};
+    pers.forEach((src,i)=>{const p=Object.assign(newPerson(d.id),src);DB.persons[p.id]=p;pm[i]=p.id});
+    d.declarantId=pm[0];
+    d.be=beSpecs.map(([idx,b])=>Object.assign(newBE(pm[idx]),b));
+    DB.dossiers[d.id]=d;return d;
+  };
+  addD(2025,{raison:"SARL Alpha Négoce",raisonAr:"ش.ذ.م.م ألفا للتجارة",rc:"16/00-1234567B19",wilaya:"Alger",wilayaAr:"الجزائر",siege:"25, boulevard Mohamed V, Alger",siegeAr:"25، شارع محمد الخامس، الجزائر",typeOp:"immat",qualite:"Gérant",qualiteAr:"مسير",documents:DOCS[0][0],documentsAr:DOCS[0][1],dateDeclaration:"2025-06-15"},[benali,haddad],[[0,{lien:"direct",cap:true,capPct:"60",vote:true,votePct:"60",c2:true,dateDevenu:"2019-03-15",documents:DOCS[1][0],documentsAr:DOCS[1][1]}],[1,{lien:"direct",cap:true,capPct:"40",vote:true,votePct:"40",dateDevenu:"2019-03-15"}]]);
+  addD(2025,{raison:"EURL Bâtir Plus",raisonAr:"ش.ذ.ش.و باتير بلوس",rc:"09/00-7654321B21",wilaya:"Blida",wilayaAr:"البليدة",siege:"Zone d'activité, lot 14, Blida",siegeAr:"منطقة النشاطات، القطعة 14، البليدة",typeOp:"immat",qualite:"Gérant associé unique",qualiteAr:"المسير الشريك الوحيد",documents:DOCS[5][0],documentsAr:DOCS[5][1],dateDeclaration:"2025-05-20"},[haddad],[[0,{lien:"direct",cap:true,capPct:"100",vote:true,votePct:"100",c2:true,c3:true,dateDevenu:"2021-07-01",documents:DOCS[3][0],documentsAr:DOCS[3][1]}]]);
+  addD(2026,{raison:"SARL Alpha Négoce",raisonAr:"ش.ذ.م.م ألفا للتجارة",rc:"16/00-1234567B19",wilaya:"Alger",wilayaAr:"الجزائر",siege:"25, boulevard Mohamed V, Alger",siegeAr:"25، شارع محمد الخامس، الجزائر",typeOp:"",qualite:"Gérant",qualiteAr:"مسير",documents:DOCS[0][0],documentsAr:DOCS[0][1],dateDeclaration:today()},[benali,haddad],[[0,{lien:"direct",cap:true,capPct:"60",vote:true,votePct:"60",c2:true,dateDevenu:"2019-03-15",documents:DOCS[1][0],documentsAr:DOCS[1][1]}],[1,{lien:"direct",cap:true,capPct:"40",vote:true,votePct:"40",dateDevenu:"2019-03-15"}]]);
+  addD(2026,{raison:"EURL Bâtir Plus",raisonAr:"ش.ذ.ش.و باتير بلوس",rc:"09/00-7654321B21",wilaya:"Blida",wilayaAr:"البليدة",siege:"Zone d'activité, lot 14, Blida",siegeAr:"منطقة النشاطات، القطعة 14، البليدة",typeOp:"modif",qualite:"Gérant associé unique",qualiteAr:"المسير الشريك الوحيد",documents:DOCS[5][0],documentsAr:DOCS[5][1],dateDeclaration:today()},[haddad],[[0,{lien:"direct",cap:true,capPct:"100",vote:true,votePct:"100",c2:true,c3:true,dateDevenu:"2021-07-01",documents:DOCS[3][0],documentsAr:DOCS[3][1]}]]);
+  addD(2026,{raison:"SPA Méditerranée Industrie",raisonAr:"شركة ذات أسهم المتوسط للصناعة",rc:"31/00-1112223B15",wilaya:"Oran",wilayaAr:"وهران",siege:"Zone industrielle Es-Senia, Oran",siegeAr:"المنطقة الصناعية السانيا، وهران",typeOp:"immat",qualite:"Directeur général",qualiteAr:"المدير العام",documents:DOCS[4][0],documentsAr:DOCS[4][1],dateDeclaration:today()},[benali,martin],[[1,{lien:"indirect",cap:true,capPct:"35",vote:true,votePct:"35",c2:true,dateDevenu:"2015-09-10",documents:DOCS[2][0],documentsAr:DOCS[2][1]}]]);
+  EX="2026";
+  save(true);render();toast("Exemple chargé : exercices 2025 et 2026");
 }
 
 render();

@@ -153,7 +153,6 @@ legend{font-weight:600;padding:0 6px}
   <div class="brand"><b>Déclarations BE</b><span>Bénéficiaire effectif · CNRC · FR / AR</span></div>
   <nav class="tabs" id="tabs">
     <button data-tab="dossiers" class="on">Dossiers<span class="n" id="cntD">0</span></button>
-    <button data-tab="personnes">Personnes<span class="n" id="cntP">0</span></button>
     <button data-tab="parametres">Paramètres</button>
     <button data-tab="aide">Aide</button>
   </nav>
@@ -164,7 +163,7 @@ legend{font-weight:600;padding:0 6px}
 <div id="toast"></div>
 <div id="render"></div>
 <div id="printzone"></div>
-<datalist id="dl-persons"></datalist>
+<datalist id="dl-dpersons"></datalist>
 <datalist id="dl-nat"></datalist>
 <datalist id="dl-wil"></datalist>
 <datalist id="dl-lieu"></datalist>
@@ -236,15 +235,31 @@ const DEF_SETTINGS={cabinet:"",annee:new Date().getFullYear(),dateDeclaration:""
  exp:{wordFr:true,wordAr:true,pdfFr:true,pdfAr:true,perBe:false},
  learned:{},lastBackup:null};
 let DB=load();
+function migrateDB(d){
+  for(const dos of Object.values(d.dossiers)){
+    const map={};
+    const attach=pid=>{
+      if(!pid||!d.persons[pid])return pid;
+      if(map[pid])return map[pid];
+      const p=d.persons[pid];
+      if(!p.dossierId){p.dossierId=dos.id;map[pid]=pid;return pid}
+      if(p.dossierId===dos.id){map[pid]=pid;return pid}
+      const cp=clone(p);cp.id=uid();cp.dossierId=dos.id;d.persons[cp.id]=cp;map[pid]=cp.id;return cp.id;
+    };
+    if(dos.declarantId)dos.declarantId=attach(dos.declarantId);
+    (dos.be||[]).forEach(b=>{if(b.personId)b.personId=attach(b.personId)});
+  }
+  return d;
+}
 function load(){
   let d=null;
   try{d=JSON.parse(localStorage.getItem(LS_KEY)||"null")}catch(e){console.error(e)}
   if(!d||typeof d!=="object")d={};
-  d.v=1;d.persons=d.persons||{};d.dossiers=d.dossiers||{};
+  d.v=2;d.persons=d.persons||{};d.dossiers=d.dossiers||{};
   d.settings=Object.assign({},DEF_SETTINGS,d.settings||{});
   d.settings.exp=Object.assign({},DEF_SETTINGS.exp,(d.settings&&d.settings.exp)||{});
   d.settings.learned=d.settings.learned||{};
-  return d;
+  return migrateDB(d);
 }
 let saveTimer=null,storageOK=true;
 function save(now){
@@ -301,14 +316,26 @@ const isAlg=p=>/^alg/.test(norm(p&&p.nationalite));
    3. MODÈLE : personnes & dossiers
    ===================================================================== */
 const PERSON_BI=["nom","prenom","lieuNaiss","nationalite","adresse","cniLieu","passLieu"];
-function newPerson(){return{id:uid(),nom:"",nomAr:"",prenom:"",prenomAr:"",dateNaiss:"",lieuNaiss:"",lieuNaissAr:"",nationalite:"Algérienne",nationaliteAr:"جزائرية",adresse:"",adresseAr:"",nin:"",tel:"",email:"",cniNum:"",cniDate:"",cniExp:"",cniLieu:"",cniLieuAr:"",passNum:"",passDate:"",passExp:"",passLieu:"",passLieuAr:"",notes:""}}
+function newPerson(dossierId){return{id:uid(),dossierId:dossierId||"",nom:"",nomAr:"",prenom:"",prenomAr:"",dateNaiss:"",lieuNaiss:"",lieuNaissAr:"",nationalite:"Algérienne",nationaliteAr:"جزائرية",adresse:"",adresseAr:"",nin:"",tel:"",email:"",cniNum:"",cniDate:"",cniExp:"",cniLieu:"",cniLieuAr:"",passNum:"",passDate:"",passExp:"",passLieu:"",passLieuAr:"",notes:""}}
 function newBE(personId){return{personId:personId||"",lien:"direct",cap:false,capPct:"",vote:false,votePct:"",c2:false,c3:false,dateDevenu:"",documents:"",documentsAr:""}}
 function newDossier(){const s=DB.settings;return{id:uid(),raison:"",raisonAr:"",rc:"",siege:"",siegeAr:"",wilaya:s.wilaya,wilayaAr:s.wilayaAr,typeOp:s.typeOp,
   declarantId:"",qualite:s.qualite,qualiteAr:s.qualiteAr,documents:s.documents,documentsAr:s.documentsAr,dateDeclaration:s.dateDeclaration,be:[],notes:"",updated:Date.now()}}
 const P=id=>DB.persons[id];
+const personsOf=did=>Object.values(DB.persons).filter(p=>p.dossierId===did);
 function pName(p){return p?[(p.nom||"").toUpperCase(),p.prenom].filter(Boolean).join(" "):""}
 function pLabel(p){return `${pName(p)||"(sans nom)"} — ${p.nin?"NIN "+p.nin:p.passNum?"Pass. "+p.passNum:p.cniNum?"CNI "+p.cniNum:"#"+p.id.slice(-5)}`}
 function usage(pid){let n=0;for(const d of Object.values(DB.dossiers)){if(d.declarantId===pid||d.be.some(b=>b.personId===pid))n++}return n}
+function usageIn(pid,d){let n=0;if(d.declarantId===pid)n++;(d.be||[]).forEach(b=>{if(b.personId===pid)n++});return n}
+function deleteDossierData(id){delete DB.dossiers[id];for(const p of Object.values(DB.persons))if(p.dossierId===id)delete DB.persons[p.id]}
+function duplicateDossierData(id){
+  const orig=DB.dossiers[id],d=clone(orig),oldId=orig.id;
+  d.id=uid();d.raison=(d.raison||"")+" (copie)";d.rc="";d.updated=Date.now();
+  const map={};
+  for(const p of personsOf(oldId)){const cp=clone(p);cp.id=uid();cp.dossierId=d.id;DB.persons[cp.id]=cp;map[p.id]=cp.id}
+  if(d.declarantId&&map[d.declarantId])d.declarantId=map[d.declarantId];
+  d.be.forEach(b=>{if(b.personId&&map[b.personId])b.personId=map[b.personId]});
+  DB.dossiers[d.id]=d;return d;
+}
 function bi(o,f,lang){return lang==="ar"?(o[f+"Ar"]||o[f]||""):(o[f]||"")}
 
 /* Contrôles de cohérence */
@@ -329,21 +356,21 @@ function checkPerson(p,ref,prefix){
   if(!p.nomAr||!p.prenomAr)w.push(x+"nom/prénom en arabe manquant (écriture latine reprise)");
   return{e,w};
 }
-function checkDossier(d){
+function checkDossier(d,pmap=DB.persons){
   const e=[],w=[];
   if(!d.raison&&!d.raisonAr)e.push("Raison sociale manquante");
   if(!d.rc)e.push("Numéro du registre du commerce manquant");
   if(!d.wilaya)w.push("Wilaya (antenne locale) non renseignée");
   if(!d.siege)w.push("Adresse du siège social manquante");
   if(!d.declarantId)e.push("Déclarant non choisi");
-  else{const r=checkPerson(P(d.declarantId),d.dateDeclaration,"Déclarant");e.push(...r.e);w.push(...r.w)}
+  else{const r=checkPerson(pmap[d.declarantId],d.dateDeclaration,"Déclarant");e.push(...r.e);w.push(...r.w)}
   if(!d.qualite)w.push("Qualité du déclarant manquante");
   if(!d.be.length)e.push("Aucun bénéficiaire effectif");
   let sum=0;
   d.be.forEach((b,i)=>{
     const x="BE "+(i+1);
     if(!b.personId){e.push(x+" : personne non choisie");return}
-    const p=P(b.personId);
+    const p=pmap[b.personId];
     if(!(b.cap||b.vote||b.c2||b.c3))e.push(x+" : aucun critère de contrôle coché");
     if(b.cap){const v=parseFloat(String(b.capPct).replace(",","."));if(isNaN(v))w.push(x+" : pourcentage du capital manquant");else{sum+=v;if(v<20)w.push(x+" : capital < 20 %")}}
     if(b.vote){const v=parseFloat(String(b.votePct).replace(",","."));if(isNaN(v))w.push(x+" : pourcentage des droits de vote manquant");else if(v<20)w.push(x+" : droits de vote < 20 %")}
@@ -651,13 +678,11 @@ async function filesForDossier(d,opt){
 /* =====================================================================
    6. INTERFACE
    ===================================================================== */
-let TAB="dossiers",QUERY="",PQUERY="";const SEL=new Set();
+let TAB="dossiers",QUERY="";const SEL=new Set();
 $("#tabs").addEventListener("click",e=>{const b=e.target.closest("button[data-tab]");if(!b)return;TAB=b.dataset.tab;$$("#tabs button").forEach(x=>x.classList.toggle("on",x===b));render()});
 $("#btnExportAll").onclick=()=>openExport(Object.keys(DB.dossiers));
 
 function refreshLists(){
-  const ps=Object.values(DB.persons).sort((a,b)=>pName(a).localeCompare(pName(b)));
-  $("#dl-persons").innerHTML=ps.map(p=>`<option value="${esc(pLabel(p))}">`).join("");
   $("#dl-nat").innerHTML=NATS.map(n=>`<option value="${esc(n[0])}">`).join("");
   $("#dl-wil").innerHTML=WILAYAS.map((w,i)=>`<option value="${esc(w[0])}">${String(i+1).padStart(2,"0")}</option>`).join("");
   const lieux=new Set(WILAYAS.map(w=>w[0]));Object.values(DB.persons).forEach(p=>["lieuNaiss","cniLieu","passLieu"].forEach(f=>p[f]&&lieux.add(p[f])));
@@ -666,13 +691,12 @@ function refreshLists(){
   $("#dl-qual").innerHTML=[...q].map(l=>`<option value="${esc(l)}">`).join("");
   const dc=new Set(DOCS.map(x=>x[0]));Object.values(DB.dossiers).forEach(d=>{d.documents&&dc.add(d.documents);d.be.forEach(b=>b.documents&&dc.add(b.documents))});
   $("#dl-docs").innerHTML=[...dc].map(l=>`<option value="${esc(l)}">`).join("");
-  $("#cntD").textContent=Object.keys(DB.dossiers).length;$("#cntP").textContent=ps.length;
+  $("#cntD").textContent=Object.keys(DB.dossiers).length;
 }
 function render(){
   refreshLists();
   const m=$("#main");
   if(TAB==="dossiers")m.innerHTML=viewDossiers();
-  else if(TAB==="personnes")m.innerHTML=viewPersons();
   else if(TAB==="parametres")m.innerHTML=viewSettings();
   else m.innerHTML=viewHelp();
   bindView();
@@ -702,7 +726,7 @@ function viewDossiers(){
   if(all.length&&old)h+=`<div class="warnbox" style="margin-bottom:12px">Les données ne sont conservées que dans ce navigateur. ${bk?"Dernière sauvegarde : "+new Date(bk).toLocaleDateString("fr-FR")+".":"Aucune sauvegarde pour l'instant."} <button class="link" id="bkNow">Sauvegarder maintenant</button></div>`;
   if(SEL.size)h+=`<div class="card" style="padding:10px 14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>${SEL.size} sélectionné(s)</b><span class="grow" style="flex:1"></span>
     <button class="sm" id="bulkEdit">${ico("edit")} Modifier en lot…</button><button class="sm primary" id="bulkExp">${ico("download")} Exporter la sélection</button><button class="sm danger" id="bulkDel">${ico("trash")} Supprimer</button><button class="sm" id="bulkNone">Désélectionner</button></div>`;
-  if(!all.length)return h+`<div class="empty"><b>Aucun dossier pour l'instant</b>Commencez par saisir les personnes (gérants, associés) une seule fois dans l'onglet « Personnes », puis créez un dossier par société.<br><br><button class="primary" id="addD2">${ico("plus")} Nouveau dossier</button> <button id="demo">Charger un exemple</button></div>`;
+  if(!all.length)return h+`<div class="empty"><b>Aucun dossier pour l'instant</b>Créez un dossier par société et saisissez ses personnes (gérants, associés) directement dans l'onglet « Personnes du dossier ».<br><br><button class="primary" id="addD2">${ico("plus")} Nouveau dossier</button> <button id="demo">Charger un exemple</button></div>`;
   const allChecked=list.length&&list.every(d=>SEL.has(d.id));
   if(list.length)h+=`<label class="chk mob-only" style="margin:0 0 8px;padding:8px 12px;background:#fff;border:1px solid var(--line);border-radius:var(--r);align-items:center"><input type="checkbox" id="selAllMob" ${allChecked?"checked":""}> Tout sélectionner (${list.length})</label>`;
   h+=`<table class="list"><thead><tr><th style="width:30px"><input type="checkbox" id="selAll" ${allChecked?"checked":""}></th><th>Société</th><th>RC</th><th>Déclarant</th><th>Bénéficiaires</th><th>Date décl.</th><th>État</th><th></th></tr></thead><tbody>`;
@@ -717,25 +741,6 @@ function viewDossiers(){
     <td class="act"><button class="sm" data-a="edit">${ico("edit")} Modifier</button> <button class="sm" data-a="prev">${ico("eye")} Aperçu</button> <button class="sm" data-a="exp" title="Exporter" aria-label="Exporter">${ico("download")}</button> <button class="sm" data-a="dup" title="Dupliquer" aria-label="Dupliquer">${ico("copy")}</button> <button class="sm danger" data-a="del" title="Supprimer" aria-label="Supprimer">${ico("trash")}</button></td></tr>`;
   }
   return h+`</tbody></table><p class="hint">${list.length} dossier(s). Survolez ou touchez l'état pour voir le détail des points à vérifier.</p>`;
-}
-function viewPersons(){
-  const all=Object.values(DB.persons).sort((a,b)=>pName(a).localeCompare(pName(b)));
-  const q=norm(PQUERY),list=q?all.filter(p=>norm([p.nom,p.prenom,p.nomAr,p.prenomAr,p.nin,p.cniNum,p.passNum].join(" ")).includes(q)):all;
-  let h=`<div class="bar"><input class="search" id="pq" placeholder="Rechercher : nom, NIN, n° de pièce…" value="${esc(PQUERY)}"><span class="grow"></span><button class="primary" id="addP">${ico("plus")} Nouvelle personne</button></div>
-  <p class="hint tip" style="margin:0 0 12px">Chaque personne (gérant, associé, actionnaire) est saisie <b>une seule fois</b> puis choisie dans les dossiers comme déclarant ou bénéficiaire. Une correction ici (nouvelle CNI, nouvelle adresse) est reprise automatiquement dans tous ses dossiers.</p>`;
-  if(!all.length)return h+`<div class="empty"><b>Aucune personne enregistrée</b>Ajoutez les gérants et associés de vos clients.</div>`;
-  h+=`<table class="list"><thead><tr><th>Nom</th><th>الاسم</th><th>NIN / pièce</th><th>Nationalité</th><th>Expiration pièce</th><th>Dossiers</th><th></th></tr></thead><tbody>`;
-  const t=today();
-  for(const p of list){
-    const exp=isAlg(p)?p.cniExp:(p.passExp||p.cniExp),n=usage(p.id);
-    const arName=[p.prenomAr,p.nomAr].filter(Boolean).join(" ");
-    const piece=p.cniNum?"CNI "+p.cniNum:p.passNum?"Pass. "+p.passNum:"";
-    h+=`<tr data-id="${p.id}"><td class="mainc"><b>${esc(pName(p))}</b><div class="sub">${fmtD(p.dateNaiss)}</div></td><td data-lbl="الاسم"><span class="ar">${esc(arName)||"—"}</span></td>
-    <td data-lbl="NIN / pièce"><span>${esc(p.nin||"—")}${piece?`<div class="sub">${esc(piece)}</div>`:""}</span></td><td data-lbl="Nationalité"><span>${esc(p.nationalite)||"—"}</span></td>
-    <td data-lbl="Expiration">${exp?(exp<t?`<span class="badge b-err">${fmtD(exp)}</span>`:fmtD(exp)):"—"}</td><td data-lbl="Dossiers">${n}</td>
-    <td class="act"><button class="sm" data-a="pedit">${ico("edit")} Modifier</button> <button class="sm danger" data-a="pdel" aria-label="Supprimer" ${n?"disabled title='Utilisée dans des dossiers'":"title='Supprimer'"}>${ico("trash")}</button></td></tr>`;
-  }
-  return h+"</tbody></table>";
 }
 function viewSettings(){
   const s=DB.settings;
@@ -768,12 +773,12 @@ function typeOpOptions(v){return [["","Aucune case (mise à jour / confirmation 
 function viewHelp(){
   return `<div class="card help"><h3 style="margin-top:0">Méthode de travail conseillée</h3><ol>
   <li><b>Paramètres</b> : réglez une fois la wilaya, la date de déclaration, la qualité habituelle du déclarant et les documents présentés. Ils pré-remplissent chaque nouveau dossier.</li>
-  <li><b>Personnes</b> : saisissez chaque gérant / associé une seule fois (nom en français et en arabe, NIN, pièce d'identité). Une même personne peut être déclarant dans un dossier et bénéficiaire dans dix autres.</li>
-  <li><b>Dossiers</b> : un dossier par société. Choisissez le déclarant et les bénéficiaires dans la liste (frappe de quelques lettres), cochez les critères, indiquez les pourcentages.</li>
+  <li><b>Dossiers</b> : un dossier par société. Chaque dossier contient deux onglets : <b>Informations du dossier</b> (société, déclarant, bénéficiaires effectifs, critères) et <b>Personnes du dossier</b> (les personnes propres à cette société).</li>
+  <li><b>Personnes</b> : ajoutez les gérants / associés dans l'onglet « Personnes du dossier » (ou directement depuis le sélecteur). Chaque société garde sa propre liste, sans mélange avec les autres clients.</li>
   <li><b>Exporter</b> : un clic sur « Exporter tous les dossiers » produit un fichier .zip contenant un dossier par société, avec les formulaires Word et PDF en français et en arabe.</li>
   <li><b>Campagne suivante</b> : changez l'année et la date dans Paramètres, cliquez « Appliquer à tous », corrigez seulement ce qui a changé (cession de parts, renouvellement de CNI…), puis réexportez.</li></ol>
   <h3>Gains de saisie intégrés</h3><ul>
-  <li>Répertoire de personnes partagé entre tous les dossiers, avec contrôle des pièces expirées.</li>
+  <li>Liste de personnes isolée par dossier (avec possibilité de copier une personne depuis un autre dossier si besoin) et contrôle des pièces expirées.</li>
   <li>Traduction automatique des valeurs courantes (wilayas, nationalités, qualités, documents) et apprentissage des traductions que vous saisissez.</li>
   <li>Bouton « Le déclarant est aussi bénéficiaire », duplication de dossier, modification en lot de plusieurs dossiers.</li>
   <li>Un formulaire par bénéficiaire (comme l'exige le modèle), numéroté (1/2, 2/2) ; la case « autre bénéficiaire » est cochée automatiquement.</li></ul>
@@ -790,16 +795,14 @@ function viewHelp(){
 function bindView(){
   const m=$("#main");
   const q=$("#q",m);if(q)q.oninput=()=>{QUERY=q.value;const pos=q.selectionStart;render();const n=$("#q");n.focus();n.setSelectionRange(pos,pos)};
-  const pq=$("#pq",m);if(pq)pq.oninput=()=>{PQUERY=pq.value;const pos=pq.selectionStart;render();const n=$("#pq");n.focus();n.setSelectionRange(pos,pos)};
   ["addD","addD2"].forEach(id=>{const b=$("#"+id,m);if(b)b.onclick=()=>editDossier(null)});
   const demo=$("#demo",m);if(demo)demo.onclick=loadDemo;
-  const addP=$("#addP",m);if(addP)addP.onclick=()=>editPerson(null,()=>render());
   const bkNow=$("#bkNow",m);if(bkNow)bkNow.onclick=backup;
   ["selAll","selAllMob"].forEach(id=>{const sa=$("#"+id,m);if(sa)sa.onchange=()=>{$$("tr[data-id]",m).forEach(tr=>sa.checked?SEL.add(tr.dataset.id):SEL.delete(tr.dataset.id));render()}});
   $$(".sel",m).forEach(c=>c.onchange=()=>{const id=c.closest("tr").dataset.id;c.checked?SEL.add(id):SEL.delete(id);render()});
   const be=$("#bulkExp",m);if(be)be.onclick=()=>openExport([...SEL]);
   const bn=$("#bulkNone",m);if(bn)bn.onclick=()=>{SEL.clear();render()};
-  const bd=$("#bulkDel",m);if(bd)bd.onclick=()=>{if(confirm(`Supprimer ${SEL.size} dossier(s) ? Cette action est définitive.`)){SEL.forEach(id=>delete DB.dossiers[id]);SEL.clear();save();render()}};
+  const bd=$("#bulkDel",m);if(bd)bd.onclick=()=>{if(confirm(`Supprimer ${SEL.size} dossier(s) ? Cette action est définitive.`)){SEL.forEach(id=>deleteDossierData(id));SEL.clear();save();render()}};
   const bed=$("#bulkEdit",m);if(bed)bed.onclick=bulkEdit;
   m.onclick=e=>{
     const b=e.target.closest("button[data-a]");if(!b)return;
@@ -808,10 +811,8 @@ function bindView(){
     else if(a==="issues")showIssues(id);
     else if(a==="prev")preview(id);
     else if(a==="exp")openExport([id]);
-    else if(a==="dup"){const d=clone(DB.dossiers[id]);d.id=uid();d.raison=(d.raison||"")+" (copie)";d.rc="";d.updated=Date.now();DB.dossiers[d.id]=d;save();render();editDossier(d.id)}
-    else if(a==="del"){if(confirm("Supprimer ce dossier ?")){delete DB.dossiers[id];SEL.delete(id);save();render()}}
-    else if(a==="pedit")editPerson(id,()=>render());
-    else if(a==="pdel"){if(confirm("Supprimer cette personne ?")){delete DB.persons[id];save();render()}}
+    else if(a==="dup"){const d=duplicateDossierData(id);save();render();editDossier(d.id)}
+    else if(a==="del"){if(confirm("Supprimer ce dossier ?")){deleteDossierData(id);SEL.delete(id);save();render()}}
   };
   /* paramètres */
   $$("[data-s]",m).forEach(el=>{
@@ -874,13 +875,13 @@ const F=(label,html,cls)=>`<label class="fld ${cls||""}"><span>${label}</span>${
 const FB=(label,k,o,v,list)=>`<div class="fld ${o.cls||""}"><span>${label}</span><div class="pairfr">${inp(k,v[k],{list,ar:k+"Ar",ph:"Français"})}${inp(k+"Ar",v[k+"Ar"],{rtl:true,ph:"بالعربية"})}</div></div>`;
 
 /* ---------- Édition d'une personne ---------- */
-function editPerson(id,done){
-  const isNew=!id||!DB.persons[id];
-  const p=isNew?newPerson():clone(DB.persons[id]);
-  const n=isNew?0:usage(p.id);
+function editPerson(id,done,opt={}){
+  const store=opt.store||DB.persons,did=opt.dossierId||"";
+  const isNew=!id||!store[id];
+  const p=isNew?newPerson(did):clone(store[id]);
+  if(did&&!p.dossierId)p.dossierId=did;
   const mb=openModal(`<div class="mh"><h2>${isNew?"Nouvelle personne":"Modifier : "+esc(pName(p))}</h2><button class="x" aria-label="Fermer">${ico("close")}</button></div>
   <div class="mbody">
-  ${n>1?`<p class="hint tip" style="margin-top:0">Cette personne figure dans ${n} dossiers : les modifications seront reprises dans chacun.</p>`:""}
   <fieldset><legend>Identité</legend><div class="grid">
    ${FB("Nom / اللقب","nom",{},p)}
    ${FB("Prénom / الاسم","prenom",{},p)}
@@ -913,64 +914,115 @@ function editPerson(id,done){
   mb.onClose=()=>!mb._dirty||confirm("Abandonner les modifications ?");
   $("#pSave",mb).onclick=()=>{
     if(!p.nom&&!p.nomAr){toast("Le nom est obligatoire");return}
-    // doublon NIN
-    if(p.nin){const dup=Object.values(DB.persons).find(x=>x.id!==p.id&&x.nin===p.nin);if(dup&&!confirm(`Le NIN ${p.nin} existe déjà (${pName(dup)}). Enregistrer quand même ?`))return}
+    if(p.nin){const dup=Object.values(store).find(x=>x.id!==p.id&&x.nin===p.nin);if(dup&&!confirm(`Le NIN ${p.nin} existe déjà (${pName(dup)}). Enregistrer quand même ?`))return}
     PERSON_BI.forEach(f=>learn(p[f],p[f+"Ar"]));
-    DB.persons[p.id]=p;save();mb._dirty=false;mb.remove();refreshLists();done&&done(p.id);toast("Personne enregistrée");
+    store[p.id]=p;if(store===DB.persons)save();mb._dirty=false;mb.remove();refreshLists();done&&done(p.id);toast("Personne enregistrée");
   };
   setTimeout(()=>{const f=mb.querySelector('[data-k="nom"]');f&&f.focus()},30);
 }
+function pickCopyPerson(excludeDossierId,onPick){
+  const list=Object.values(DB.persons).filter(p=>p.dossierId!==excludeDossierId).sort((a,b)=>pName(a).localeCompare(pName(b)));
+  const mb=openModal(`<div class="mh"><h2>Copier depuis un autre dossier</h2><button class="x" aria-label="Fermer">${ico("close")}</button></div>
+  <div class="mbody"><input class="search" id="cpQ" placeholder="Rechercher par nom, NIN ou société…" style="width:100%;margin-bottom:10px"><div id="cpList"></div></div>
+  <div class="mf"><button data-close>Fermer</button></div>`,"narrow");
+  mb.dataset.soft="1";
+  const drawCp=()=>{
+    const q=norm($("#cpQ",mb).value);
+    const items=q?list.filter(p=>norm([pName(p),p.nin,DB.dossiers[p.dossierId]&&DB.dossiers[p.dossierId].raison].join(" ")).includes(q)):list;
+    $("#cpList",mb).innerHTML=items.length?`<table class="list"><tbody>`+items.map(p=>{
+      const ds=DB.dossiers[p.dossierId];
+      return `<tr data-pid="${p.id}"><td class="mainc"><b>${esc(pName(p)||"(sans nom)")}</b><div class="sub">${esc(ds?(ds.raison||ds.raisonAr):"Sans dossier")}${p.nin?" · NIN "+p.nin:""}</div></td><td class="act"><button class="sm primary" data-cp="${p.id}">Copier</button></td></tr>`;
+    }).join("")+`</tbody></table>`:`<div class="empty"><b>Aucune personne trouvée</b></div>`;
+  };
+  $("#cpQ",mb).oninput=drawCp;
+  $("#cpList",mb).onclick=e=>{const b=e.target.closest("button[data-cp]");if(!b)return;const p=DB.persons[b.dataset.cp];if(p){mb.remove();onPick(p)}};
+  drawCp();
+}
 
 /* ---------- Édition d'un dossier ---------- */
-function findPersonByLabel(v){v=String(v||"").trim();if(!v)return null;const ps=Object.values(DB.persons);return ps.find(p=>pLabel(p)===v)||ps.find(p=>norm(pName(p))===norm(v))||null}
+function findPersonByLabel(v,pmap=DB.persons){v=String(v||"").trim();if(!v)return null;const ps=Object.values(pmap);return ps.find(p=>pLabel(p)===v)||ps.find(p=>norm(pName(p))===norm(v))||null}
 function editDossier(id){
   const isNew=!id||!DB.dossiers[id];
   const d=isNew?newDossier():clone(DB.dossiers[id]);
+  const draftPersons={};
+  personsOf(d.id).forEach(p=>{draftPersons[p.id]=clone(p)});
+  let dTab="info";
+  const dp=pid=>draftPersons[pid];
   const mb=openModal(`<div class="mh"><h2 id="dTitle"></h2><button class="x" aria-label="Fermer">${ico("close")}</button></div><div class="mbody" id="dBody"></div>
   <div class="mf"><button id="dPrev">${ico("eye")} Aperçu</button><span class="grow"></span><button data-close>Annuler</button><button class="primary" id="dSave">${ico("check")} Enregistrer</button></div>`,"wide");
   const body=$("#dBody",mb);
-  const personPicker=(k,pid,label)=>`<div class="fld"><span>${label}</span><div class="picker"><input list="dl-persons" data-pick="${k}" value="${esc(pid&&P(pid)?pLabel(P(pid)):"")}" placeholder="Tapez quelques lettres du nom ou le NIN…"><button class="sm" data-newp="${k}" title="Créer une personne">${ico("plus")} Nouvelle</button>${pid&&P(pid)?`<button class="sm" data-editp="${pid}" title="Modifier cette personne" aria-label="Modifier cette personne">${ico("edit")}</button>`:""}</div></div>`;
-  function draw(){
-    $("#dTitle",mb).textContent=isNew?"Nouveau dossier":"Dossier : "+(d.raison||d.raisonAr||"");
-    const decId=d.declarantId;
-    let h=`<fieldset><legend>Société</legend><div class="grid">
-      ${FB("Raison sociale / التسمية الاجتماعية","raison",{},d)}
-      ${F("Numéro du registre du commerce",inp("rc",d.rc))}
-      ${FB("Wilaya — antenne locale / الولاية","wilaya",{},d,"dl-wil")}
-      ${FB("Adresse du siège social / عنوان المقر الاجتماعي","siege",{cls:"full"},d)}
-      ${F("Case cochée en tête du formulaire",`<select data-k="typeOp">${typeOpOptions(d.typeOp)}</select>`)}
-      ${F("Date de la déclaration",inp("dateDeclaration",d.dateDeclaration,{type:"date"}))}
-    </div></fieldset>
-    <fieldset><legend>Déclarant</legend><div class="grid">
-      ${personPicker("declarantId",decId,"Personne qui signe la déclaration")}
-      ${FB("Qualité du déclarant / صفة المصرح","qualite",{},d,"dl-qual")}
-    </div></fieldset>
-    <fieldset><legend>Bénéficiaires effectifs (${d.be.length}) — un formulaire par bénéficiaire</legend>`;
-    d.be.forEach((b,i)=>{
-      h+=`<div class="becard" data-i="${i}"><div class="hd"><b>Bénéficiaire ${i+1}</b>
-        ${i>0?`<button class="sm" data-mv="${i}" title="Monter" aria-label="Monter">${ico("up")}</button>`:""}<button class="sm danger" data-rmbe="${i}">${ico("trash")} Retirer</button></div>
-        <div class="grid">${personPicker("be."+i+".personId",b.personId,"Personne")}
-        <div class="fld"><span>Associé / actionnaire</span><div class="radios" style="padding-top:6px">
-          <label><input type="radio" name="lien${i}" data-k="be.${i}.lien" value="direct" ${b.lien==="direct"?"checked":""}> Direct</label>
-          <label><input type="radio" name="lien${i}" data-k="be.${i}.lien" value="indirect" ${b.lien==="indirect"?"checked":""}> Indirect</label>
-          <label><input type="radio" name="lien${i}" data-k="be.${i}.lien" value="" ${!b.lien?"checked":""}> Non précisé</label></div></div>
-        <div class="full"><div class="sub" style="margin-bottom:4px">Critères de contrôle</div>
-          <div class="grid"><div class="picker" style="align-items:center"><label class="chk" style="flex:1"><input type="checkbox" data-k="be.${i}.cap" ${b.cap?"checked":""}> (1) ≥ 20 % du capital</label>${inp(`be.${i}.capPct`,b.capPct,{ph:"%",mode:"decimal"}).replace("<input","<input class='pc'")}</div>
-          <div class="picker" style="align-items:center"><label class="chk" style="flex:1"><input type="checkbox" data-k="be.${i}.vote" ${b.vote?"checked":""}> (1) ≥ 20 % des droits de vote</label>${inp(`be.${i}.votePct`,b.votePct,{ph:"%",mode:"decimal"}).replace("<input","<input class='pc'")}</div></div>
-          <label class="chk"><input type="checkbox" data-k="be.${i}.c2" ${b.c2?"checked":""}> (2) Contrôle effectif ou légal sur les organes de direction / l'assemblée générale</label>
-          <label class="chk"><input type="checkbox" data-k="be.${i}.c3" ${b.c3?"checked":""}> (3) Représentant légal, à défaut de bénéficiaire identifié par (1) et (2)</label></div>
-        ${F("Date à laquelle il est devenu bénéficiaire effectif",inp(`be.${i}.dateDevenu`,b.dateDevenu,{type:"date"}))}
-        <div class="fld"><span>Documents présentés (si différents du dossier)</span><div class="pairfr">${inp(`be.${i}.documents`,b.documents,{list:"dl-docs",ar:`be.${i}.documentsAr`,ph:"= dossier"})}${inp(`be.${i}.documentsAr`,b.documentsAr,{rtl:true,ph:"بالعربية"})}</div></div>
-        </div></div>`;
-    });
-    h+=`<div class="bar" style="margin:0"><button id="addBe">${ico("plus")} Ajouter un bénéficiaire</button>${decId&&!d.be.some(b=>b.personId===decId)?`<button id="decBe">${ico("plus")} Le déclarant est aussi bénéficiaire</button>`:""}</div></fieldset>
-    <fieldset><legend>Documents présentés (valeur du dossier)</legend>${FB("","documents",{},d,"dl-docs")}</fieldset>
-    <fieldset><legend>Contrôle</legend><ul class="issues" id="dIss"></ul></fieldset>`;
-    body.innerHTML=h;issues();
+  const personPicker=(k,pid,label)=>`<div class="fld"><span>${label}</span><div class="picker"><input list="dl-dpersons" data-pick="${k}" value="${esc(pid&&dp(pid)?pLabel(dp(pid)):"")}" placeholder="Tapez quelques lettres du nom ou le NIN…"><button class="sm" data-newp="${k}" title="Créer une personne">${ico("plus")} Nouvelle</button>${pid&&dp(pid)?`<button class="sm" data-editp="${pid}" title="Modifier cette personne" aria-label="Modifier cette personne">${ico("edit")}</button>`:""}</div></div>`;
+  function refreshDPersons(){
+    const ps=Object.values(draftPersons).sort((a,b)=>pName(a).localeCompare(pName(b)));
+    $("#dl-dpersons").innerHTML=ps.map(p=>`<option value="${esc(pLabel(p))}">`).join("");
   }
-  function issues(){const r=checkDossier(d);$("#dIss",mb).innerHTML=(r.e.map(x=>`<li class="e">${esc(x)}</li>`).join("")+r.w.map(x=>`<li class="w">${esc(x)}</li>`).join(""))||`<li class="ok">${ico("check")} Dossier complet</li>`}
+  function draw(){
+    refreshDPersons();
+    $("#dTitle",mb).textContent=isNew?"Nouveau dossier":"Dossier : "+(d.raison||d.raisonAr||"");
+    const pCount=Object.keys(draftPersons).length;
+    let h=`<div class="seg" style="margin-bottom:14px"><button type="button" data-dtab="info" class="${dTab==="info"?"on":""}">Informations du dossier</button><button type="button" data-dtab="persons" class="${dTab==="persons"?"on":""}">Personnes du dossier (${pCount})</button></div>`;
+    if(dTab==="info"){
+      const decId=d.declarantId;
+      h+=`<fieldset><legend>Société</legend><div class="grid">
+        ${FB("Raison sociale / التسمية الاجتماعية","raison",{},d)}
+        ${F("Numéro du registre du commerce",inp("rc",d.rc))}
+        ${FB("Wilaya — antenne locale / الولاية","wilaya",{},d,"dl-wil")}
+        ${FB("Adresse du siège social / عنوان المقر الاجتماعي","siege",{cls:"full"},d)}
+        ${F("Case cochée en tête du formulaire",`<select data-k="typeOp">${typeOpOptions(d.typeOp)}</select>`)}
+        ${F("Date de la déclaration",inp("dateDeclaration",d.dateDeclaration,{type:"date"}))}
+      </div></fieldset>
+      <fieldset><legend>Déclarant</legend><div class="grid">
+        ${personPicker("declarantId",decId,"Personne qui signe la déclaration")}
+        ${FB("Qualité du déclarant / صفة المصرح","qualite",{},d,"dl-qual")}
+      </div></fieldset>
+      <fieldset><legend>Bénéficiaires effectifs (${d.be.length}) — un formulaire par bénéficiaire</legend>`;
+      d.be.forEach((b,i)=>{
+        h+=`<div class="becard" data-i="${i}"><div class="hd"><b>Bénéficiaire ${i+1}</b>
+          ${i>0?`<button class="sm" data-mv="${i}" title="Monter" aria-label="Monter">${ico("up")}</button>`:""}<button class="sm danger" data-rmbe="${i}">${ico("trash")} Retirer</button></div>
+          <div class="grid">${personPicker("be."+i+".personId",b.personId,"Personne")}
+          <div class="fld"><span>Associé / actionnaire</span><div class="radios" style="padding-top:6px">
+            <label><input type="radio" name="lien${i}" data-k="be.${i}.lien" value="direct" ${b.lien==="direct"?"checked":""}> Direct</label>
+            <label><input type="radio" name="lien${i}" data-k="be.${i}.lien" value="indirect" ${b.lien==="indirect"?"checked":""}> Indirect</label>
+            <label><input type="radio" name="lien${i}" data-k="be.${i}.lien" value="" ${!b.lien?"checked":""}> Non précisé</label></div></div>
+          <div class="full"><div class="sub" style="margin-bottom:4px">Critères de contrôle</div>
+            <div class="grid"><div class="picker" style="align-items:center"><label class="chk" style="flex:1"><input type="checkbox" data-k="be.${i}.cap" ${b.cap?"checked":""}> (1) ≥ 20 % du capital</label>${inp(`be.${i}.capPct`,b.capPct,{ph:"%",mode:"decimal"}).replace("<input","<input class='pc'")}</div>
+            <div class="picker" style="align-items:center"><label class="chk" style="flex:1"><input type="checkbox" data-k="be.${i}.vote" ${b.vote?"checked":""}> (1) ≥ 20 % des droits de vote</label>${inp(`be.${i}.votePct`,b.votePct,{ph:"%",mode:"decimal"}).replace("<input","<input class='pc'")}</div></div>
+            <label class="chk"><input type="checkbox" data-k="be.${i}.c2" ${b.c2?"checked":""}> (2) Contrôle effectif ou légal sur les organes de direction / l'assemblée générale</label>
+            <label class="chk"><input type="checkbox" data-k="be.${i}.c3" ${b.c3?"checked":""}> (3) Représentant légal, à défaut de bénéficiaire identifié par (1) et (2)</label></div>
+          ${F("Date à laquelle il est devenu bénéficiaire effectif",inp(`be.${i}.dateDevenu`,b.dateDevenu,{type:"date"}))}
+          <div class="fld"><span>Documents présentés (si différents du dossier)</span><div class="pairfr">${inp(`be.${i}.documents`,b.documents,{list:"dl-docs",ar:`be.${i}.documentsAr`,ph:"= dossier"})}${inp(`be.${i}.documentsAr`,b.documentsAr,{rtl:true,ph:"بالعربية"})}</div></div>
+          </div></div>`;
+      });
+      h+=`<div class="bar" style="margin:0"><button id="addBe">${ico("plus")} Ajouter un bénéficiaire</button>${decId&&!d.be.some(b=>b.personId===decId)?`<button id="decBe">${ico("plus")} Le déclarant est aussi bénéficiaire</button>`:""}</div></fieldset>
+      <fieldset><legend>Documents présentés (valeur du dossier)</legend>${FB("","documents",{},d,"dl-docs")}</fieldset>
+      <fieldset><legend>Contrôle</legend><ul class="issues" id="dIss"></ul></fieldset>`;
+    } else {
+      const ps=Object.values(draftPersons).sort((a,b)=>pName(a).localeCompare(pName(b)));
+      const hasOther=Object.values(DB.persons).some(p=>p.dossierId!==d.id);
+      h+=`<div class="bar"><button type="button" class="primary" id="dAddP">${ico("plus")} Nouvelle personne</button>${hasOther?`<button type="button" id="dCopyP">${ico("copy")} Copier depuis un autre dossier</button>`:""}</div>
+      <p class="hint tip" style="margin:0 0 12px">Ces personnes sont propres à ce dossier. Elles sont proposées lors du choix du déclarant et des bénéficiaires dans l'onglet « Informations du dossier ».</p>`;
+      if(!ps.length){
+        h+=`<div class="empty"><b>Aucune personne dans ce dossier</b>Ajoutez les gérants, associés ou représentants légaux de cette société.</div>`;
+      } else {
+        const t=today();
+        h+=`<table class="list"><thead><tr><th>Nom</th><th>الاسم</th><th>NIN / pièce</th><th>Nationalité</th><th>Expiration pièce</th><th>Rôle</th><th></th></tr></thead><tbody>`;
+        for(const p of ps){
+          const exp=isAlg(p)?p.cniExp:(p.passExp||p.cniExp),n=usageIn(p.id,d);
+          const arName=[p.prenomAr,p.nomAr].filter(Boolean).join(" ");
+          const piece=p.cniNum?"CNI "+p.cniNum:p.passNum?"Pass. "+p.passNum:"";
+          const roles=[];if(d.declarantId===p.id)roles.push("Déclarant");if(d.be.some(b=>b.personId===p.id))roles.push("Bénéficiaire");
+          h+=`<tr><td class="mainc"><b>${esc(pName(p))}</b><div class="sub">${fmtD(p.dateNaiss)}</div></td><td data-lbl="الاسم"><span class="ar">${esc(arName)||"—"}</span></td>
+          <td data-lbl="NIN / pièce"><span>${esc(p.nin||"—")}${piece?`<div class="sub">${esc(piece)}</div>`:""}</span></td><td data-lbl="Nationalité"><span>${esc(p.nationalite)||"—"}</span></td>
+          <td data-lbl="Expiration">${exp?(exp<t?`<span class="badge b-err">${fmtD(exp)}</span>`:fmtD(exp)):"—"}</td><td data-lbl="Rôle">${roles.join(", ")||"—"}</td>
+          <td class="act"><button type="button" class="sm" data-editp="${p.id}">${ico("edit")} Modifier</button> <button type="button" class="sm danger" data-pdel="${p.id}" aria-label="Supprimer" ${n?"disabled title='Utilisée dans ce dossier'":"title='Supprimer'"}>${ico("trash")}</button></td></tr>`;
+        }
+        h+=`</tbody></table>`;
+      }
+    }
+    body.innerHTML=h;if(dTab==="info")issues();
+  }
+  function issues(){const el=$("#dIss",mb);if(!el)return;const r=checkDossier(d,draftPersons);el.innerHTML=(r.e.map(x=>`<li class="e">${esc(x)}</li>`).join("")+r.w.map(x=>`<li class="w">${esc(x)}</li>`).join(""))||`<li class="ok">${ico("check")} Dossier complet</li>`}
   bindDraft(body,d,el=>{
-    // cocher automatiquement le critère quand un pourcentage est saisi
     const m=/^be\.(\d+)\.(cap|vote)Pct$/.exec(el.dataset.k);
     if(m&&el.value.trim()){const cbx=body.querySelector(`[data-k="be.${m[1]}.${m[2]}"]`);if(cbx&&!cbx.checked){cbx.checked=true;d.be[m[1]][m[2]]=true}}
     issues();
@@ -978,9 +1030,9 @@ function editDossier(id){
   body.addEventListener("change",e=>{
     const el=e.target;
     if(el.dataset.pick){
-      const p=findPersonByLabel(el.value);
+      const p=findPersonByLabel(el.value,draftPersons);
       if(!p&&el.value.trim()){
-        if(confirm(`« ${el.value} » n'existe pas dans le répertoire. Créer cette personne ?`)){const parts=el.value.trim().split(/\s+/);openNew(el.dataset.pick,{nom:parts[0]||"",prenom:parts.slice(1).join(" ")});}
+        if(confirm(`« ${el.value} » n'existe pas dans ce dossier. Créer cette personne ?`)){const parts=el.value.trim().split(/\s+/);openNew(el.dataset.pick,{nom:parts[0]||"",prenom:parts.slice(1).join(" ")});}
         else el.value="";
         return;
       }
@@ -988,16 +1040,20 @@ function editDossier(id){
     }
   });
   function openNew(k,pre){
-    editPerson(null,pid=>{setPath(d,k,pid);body._dirty=true;draw()});
+    editPerson(null,pid=>{if(k)setPath(d,k,pid);body._dirty=true;draw()},{store:draftPersons,dossierId:d.id});
     if(pre){const top=$$(".mb").pop();Object.entries(pre).forEach(([f,v])=>{const i=top.querySelector(`[data-k="${f}"]`);if(i){i.value=v;i.dispatchEvent(new Event("input",{bubbles:true}))}})}
   }
   body.addEventListener("click",e=>{
     const b=e.target.closest("button");if(!b)return;
-    if(b.dataset.newp)openNew(b.dataset.newp);
-    else if(b.dataset.editp)editPerson(b.dataset.editp,()=>draw());
+    if(b.dataset.dtab){dTab=b.dataset.dtab;draw()}
+    else if(b.id==="dAddP")openNew(null);
+    else if(b.id==="dCopyP")pickCopyPerson(d.id,p=>{const cp=clone(p);cp.id=uid();cp.dossierId=d.id;draftPersons[cp.id]=cp;body._dirty=true;draw();toast("Personne copiée dans ce dossier")});
+    else if(b.dataset.newp)openNew(b.dataset.newp);
+    else if(b.dataset.editp)editPerson(b.dataset.editp,()=>draw(),{store:draftPersons,dossierId:d.id});
+    else if(b.dataset.pdel){if(confirm("Supprimer cette personne du dossier ?")){delete draftPersons[b.dataset.pdel];body._dirty=true;draw()}}
     else if(b.dataset.rmbe){d.be.splice(+b.dataset.rmbe,1);body._dirty=true;draw()}
     else if(b.dataset.mv){const i=+b.dataset.mv;[d.be[i-1],d.be[i]]=[d.be[i],d.be[i-1]];body._dirty=true;draw()}
-    else if(b.id==="addBe"){d.be.push(newBE());body._dirty=true;draw();setTimeout(()=>{const l=body.querySelectorAll("[data-pick]");l[l.length-1].focus()},20)}
+    else if(b.id==="addBe"){d.be.push(newBE());body._dirty=true;draw();setTimeout(()=>{const l=body.querySelectorAll("[data-pick]");if(l.length)l[l.length-1].focus()},20)}
     else if(b.id==="decBe"){const nb=newBE(d.declarantId);d.be.push(nb);body._dirty=true;draw()}
   });
   draw();
@@ -1005,6 +1061,8 @@ function editDossier(id){
   const commit=()=>{
     if(!d.raison&&!d.raisonAr){toast("Indiquez au moins la raison sociale");return false}
     learn(d.raison,d.raisonAr);learn(d.siege,d.siegeAr);learn(d.wilaya,d.wilayaAr);learn(d.qualite,d.qualiteAr);learn(d.documents,d.documentsAr);d.be.forEach(b=>learn(b.documents,b.documentsAr));
+    for(const p of Object.values(DB.persons))if(p.dossierId===d.id&&!draftPersons[p.id])delete DB.persons[p.id];
+    Object.values(draftPersons).forEach(p=>{p.dossierId=d.id;DB.persons[p.id]=p});
     d.updated=Date.now();DB.dossiers[d.id]=d;save();body._dirty=false;return true;
   };
   $("#dSave",mb).onclick=()=>{if(commit()){mb.remove();render();toast("Dossier enregistré")}};
@@ -1145,7 +1203,7 @@ function restore(file){
     const np=Object.keys(d.persons).length,nd=Object.keys(d.dossiers).length;
     const replace=confirm(`Sauvegarde : ${nd} dossier(s), ${np} personne(s).\n\nOK = REMPLACER toutes les données actuelles\nAnnuler = FUSIONNER (ajouter / mettre à jour)`);
     if(replace){try{localStorage.setItem(LS_KEY,JSON.stringify(d))}catch(e){alert("Stockage plein");return}DB=load()}
-    else{Object.assign(DB.persons,d.persons);Object.assign(DB.dossiers,d.dossiers);Object.assign(DB.settings.learned,(d.settings&&d.settings.learned)||{})}
+    else{Object.assign(DB.persons,d.persons);Object.assign(DB.dossiers,d.dossiers);Object.assign(DB.settings.learned,(d.settings&&d.settings.learned)||{});migrateDB(DB)}
     save(true);render();toast("Restauration effectuée");
   };
   r.readAsText(file);
@@ -1153,19 +1211,22 @@ function restore(file){
 
 /* ---------- Exemple ---------- */
 function loadDemo(){
-  const a=Object.assign(newPerson(),{nom:"Benali",nomAr:"بن علي",prenom:"Karim",prenomAr:"كريم",dateNaiss:"1975-04-12",lieuNaiss:"Alger",lieuNaissAr:"الجزائر",adresse:"12, rue Didouche Mourad, Alger-Centre",adresseAr:"12، شارع ديدوش مراد، الجزائر الوسطى",nin:"109750412000123400",tel:"0550 12 34 56",email:"k.benali@exemple.dz",cniNum:"201234567",cniDate:"2019-06-03",cniExp:"2029-06-02",cniLieu:"Alger",cniLieuAr:"الجزائر"});
-  const b=Object.assign(newPerson(),{nom:"Haddad",nomAr:"حداد",prenom:"Samia",prenomAr:"سامية",dateNaiss:"1982-11-30",lieuNaiss:"Blida",lieuNaissAr:"البليدة",adresse:"Cité 500 logements, bât. C, Blida",adresseAr:"حي 500 مسكن، عمارة ج، البليدة",nin:"209821130000456700",cniNum:"198765432",cniDate:"2016-02-14",cniExp:"2026-02-13",cniLieu:"Blida",cniLieuAr:"البليدة"});
-  const c=Object.assign(newPerson(),{nom:"Martin",prenom:"Paul",nationalite:"Française",nationaliteAr:"فرنسية",dateNaiss:"1970-01-20",lieuNaiss:"Lyon",lieuNaissAr:"ليون",adresse:"8, avenue Foch, Lyon (France)",adresseAr:"8، شارع فوش، ليون (فرنسا)",passNum:"19FR45678",passDate:"2019-05-02",passExp:"2029-05-01",passLieu:"Lyon",passLieuAr:"ليون"});
-  [a,b,c].forEach(p=>DB.persons[p.id]=p);
   const s=DB.settings;if(!s.wilaya){s.wilaya="Alger";s.wilayaAr="الجزائر"}if(!s.dateDeclaration)s.dateDeclaration=today();
-  const d1=Object.assign(newDossier(),{raison:"SARL Alpha Négoce",raisonAr:"ش.ذ.م.م ألفا للتجارة",rc:"16/00-1234567B19",siege:"25, boulevard Mohamed V, Alger",siegeAr:"25، شارع محمد الخامس، الجزائر",declarantId:a.id});
-  d1.be=[Object.assign(newBE(a.id),{cap:true,capPct:"60",vote:true,votePct:"60",dateDevenu:"2019-03-15"}),Object.assign(newBE(b.id),{cap:true,capPct:"40",vote:true,votePct:"40",dateDevenu:"2019-03-15"})];
-  const d2=Object.assign(newDossier(),{raison:"EURL Bâtir Plus",raisonAr:"ش.ذ.ش.و باتير بلوس",rc:"09/00-7654321B21",wilaya:"Blida",wilayaAr:"البليدة",siege:"Zone d'activité, lot 14, Blida",siegeAr:"منطقة النشاطات، القطعة 14، البليدة",declarantId:b.id,qualite:"Gérant associé unique",qualiteAr:"المسير الشريك الوحيد"});
-  d2.be=[Object.assign(newBE(b.id),{cap:true,capPct:"100",vote:true,votePct:"100",c2:true,dateDevenu:"2021-07-01"})];
-  const d3=Object.assign(newDossier(),{raison:"SPA Méditerranée Industrie",rc:"31/00-1112223B15",wilaya:"Oran",wilayaAr:"وهران",siege:"Zone industrielle Es-Senia, Oran",declarantId:a.id,qualite:"Directeur général",qualiteAr:"المدير العام"});
-  d3.be=[Object.assign(newBE(c.id),{lien:"indirect",cap:true,capPct:"35",c2:true,dateDevenu:"2015-09-10"})];
+  const d1=Object.assign(newDossier(),{raison:"SARL Alpha Négoce",raisonAr:"ش.ذ.م.م ألفا للتجارة",rc:"16/00-1234567B19",siege:"25, boulevard Mohamed V, Alger",siegeAr:"25، شارع محمد الخامس، الجزائر"});
+  const d2=Object.assign(newDossier(),{raison:"EURL Bâtir Plus",raisonAr:"ش.ذ.ش.و باتير بلوس",rc:"09/00-7654321B21",wilaya:"Blida",wilayaAr:"البليدة",siege:"Zone d'activité, lot 14, Blida",siegeAr:"منطقة النشاطات، القطعة 14، البليدة",qualite:"Gérant associé unique",qualiteAr:"المسير الشريك الوحيد"});
+  const d3=Object.assign(newDossier(),{raison:"SPA Méditerranée Industrie",rc:"31/00-1112223B15",wilaya:"Oran",wilayaAr:"وهران",siege:"Zone industrielle Es-Senia, Oran",qualite:"Directeur général",qualiteAr:"المدير العام"});
+  const benali={nom:"Benali",nomAr:"بن علي",prenom:"Karim",prenomAr:"كريم",dateNaiss:"1975-04-12",lieuNaiss:"Alger",lieuNaissAr:"الجزائر",adresse:"12, rue Didouche Mourad, Alger-Centre",adresseAr:"12، شارع ديدوش مراد، الجزائر الوسطى",nin:"109750412000123400",tel:"0550 12 34 56",email:"k.benali@exemple.dz",cniNum:"201234567",cniDate:"2019-06-03",cniExp:"2029-06-02",cniLieu:"Alger",cniLieuAr:"الجزائر"};
+  const haddad={nom:"Haddad",nomAr:"حداد",prenom:"Samia",prenomAr:"سامية",dateNaiss:"1982-11-30",lieuNaiss:"Blida",lieuNaissAr:"البليدة",adresse:"Cité 500 logements, bât. C, Blida",adresseAr:"حي 500 مسكن، عمارة ج، البليدة",nin:"209821130000456700",cniNum:"198765432",cniDate:"2016-02-14",cniExp:"2026-02-13",cniLieu:"Blida",cniLieuAr:"البليدة"};
+  const martin={nom:"Martin",prenom:"Paul",nationalite:"Française",nationaliteAr:"فرنسية",dateNaiss:"1970-01-20",lieuNaiss:"Lyon",lieuNaissAr:"ليون",adresse:"8, avenue Foch, Lyon (France)",adresseAr:"8، شارع فوش، ليون (فرنسا)",passNum:"19FR45678",passDate:"2019-05-02",passExp:"2029-05-01",passLieu:"Lyon",passLieuAr:"ليون"};
+  const a1=Object.assign(newPerson(d1.id),benali),b1=Object.assign(newPerson(d1.id),haddad);
+  const b2=Object.assign(newPerson(d2.id),haddad);
+  const a3=Object.assign(newPerson(d3.id),benali),c3=Object.assign(newPerson(d3.id),martin);
+  [a1,b1,b2,a3,c3].forEach(p=>DB.persons[p.id]=p);
+  d1.declarantId=a1.id;d1.be=[Object.assign(newBE(a1.id),{cap:true,capPct:"60",vote:true,votePct:"60",dateDevenu:"2019-03-15"}),Object.assign(newBE(b1.id),{cap:true,capPct:"40",vote:true,votePct:"40",dateDevenu:"2019-03-15"})];
+  d2.declarantId=b2.id;d2.be=[Object.assign(newBE(b2.id),{cap:true,capPct:"100",vote:true,votePct:"100",c2:true,dateDevenu:"2021-07-01"})];
+  d3.declarantId=a3.id;d3.be=[Object.assign(newBE(c3.id),{lien:"indirect",cap:true,capPct:"35",c2:true,dateDevenu:"2015-09-10"})];
   [d1,d2,d3].forEach(d=>DB.dossiers[d.id]=d);
-  save(true);render();toast("Exemple chargé : 3 dossiers, 3 personnes");
+  save(true);render();toast("Exemple chargé : 3 dossiers");
 }
 
 render();
